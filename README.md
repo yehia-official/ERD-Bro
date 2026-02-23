@@ -47,21 +47,6 @@ npm i -g vercel
 # Deploy from project folder
 cd erd-project
 vercel
-```
-Done! Vercel gives you a public URL instantly.
-
-### Option 2: GitHub Pages
-1. Create a new GitHub repo
-2. Upload `index.html` and `editor.html`
-3. Go to Settings → Pages → Deploy from main branch
-4. Your site is live at `https://yourusername.github.io/repo-name`
-
-### Option 3: Netlify
-1. Go to [netlify.com](https://netlify.com)
-2. Drag and drop the project folder
-3. Instant deploy!
-
----
 
 ## ⌨️ Keyboard Shortcuts
 
