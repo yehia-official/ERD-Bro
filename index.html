@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERD Craft — Visual Database Designer</title>
+<meta name="description" content="Design, visualize, and share database schemas instantly. Free, no signup required.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080a08;--s1:#0e110e;--s2:#141814;--s3:#1a1f1a;
+  --b1:#1e241e;--b2:#283228;--b3:#364436;
+  --tx:#dce8dc;--mu:#5a7a5a;--mu2:#3a5a3a;
+  --green:#7dd87d;--teal:#5dcfb8;--gold:#d4b84a;
+  --green2:#a8f0a8;--glow:rgba(125,216,125,.15);
+}
+
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--tx);font-family:'IBM Plex Mono',monospace;overflow-x:hidden;}
+
+/* ── NOISE ── */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+  opacity:.5;
+}
+
+/* ── NAV ── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 40px;
+  background:rgba(8,10,8,.9);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--b1);
+}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
+.logo-mark{
+  width:34px;height:34px;border-radius:8px;
+  background:linear-gradient(135deg,var(--green),var(--teal));
+  display:grid;place-items:center;
+  font-family:'Syne',sans-serif;font-size:13px;font-weight:800;color:#080a08;
+}
+.logo-name{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--tx);letter-spacing:-.01em;}
+.logo-name span{color:var(--green);}
+.nav-links{display:flex;align-items:center;gap:6px;}
+.nav-link{
+  color:var(--mu);font-size:12px;padding:7px 14px;border-radius:6px;
+  text-decoration:none;transition:all .15s;border:1px solid transparent;
+}
+.nav-link:hover{color:var(--tx);background:var(--s2);border-color:var(--b1);}
+.nav-cta{
+  background:var(--green);color:#080a08;font-weight:600;
+  padding:8px 18px;border-radius:7px;text-decoration:none;
+  font-family:'Syne',sans-serif;font-size:13px;letter-spacing:.01em;
+  transition:all .15s;border:none;cursor:pointer;
+}
+.nav-cta:hover{background:var(--green2);transform:translateY(-1px);box-shadow:0 4px 20px rgba(125,216,125,.3);}
+
+/* ── HERO ── */
+.hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:100px 20px 60px;position:relative;text-align:center;
+}
+
+/* grid bg */
+.hero-grid{
+  position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(var(--b1) 1px,transparent 1px),
+    linear-gradient(90deg,var(--b1) 1px,transparent 1px);
+  background-size:48px 48px;
+  -webkit-mask-image:radial-gradient(ellipse 80% 60% at 50% 40%,black 30%,transparent 80%);
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 40%,black 30%,transparent 80%);
+  opacity:.4;
+}
+
+/* glow */
+.hero-glow{
+  position:absolute;top:20%;left:50%;transform:translateX(-50%);
+  width:600px;height:400px;
+  background:radial-gradient(ellipse,rgba(125,216,125,.08) 0%,transparent 70%);
+  pointer-events:none;
+}
+
+.hero-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(125,216,125,.08);border:1px solid rgba(125,216,125,.2);
+  color:var(--green);font-size:11px;padding:5px 12px;border-radius:20px;
+  margin-bottom:28px;letter-spacing:.05em;
+}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+h1{
+  font-family:'Syne',sans-serif;font-size:clamp(36px,6vw,72px);
+  font-weight:800;line-height:1.08;letter-spacing:-.03em;
+  margin-bottom:20px;max-width:800px;
+}
+h1 .accent{
+  background:linear-gradient(135deg,var(--green),var(--teal));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.hero-sub{
+  font-size:clamp(14px,2vw,18px);color:var(--mu);max-width:520px;
+  line-height:1.7;margin-bottom:40px;
+}
+.hero-sub strong{color:var(--tx);}
+
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:60px;}
+.btn-primary{
+  background:var(--green);color:#080a08;font-weight:700;
+  padding:13px 28px;border-radius:8px;text-decoration:none;
+  font-family:'Syne',sans-serif;font-size:14px;letter-spacing:.01em;
+  transition:all .18s;display:inline-flex;align-items:center;gap:8px;
+}
+.btn-primary:hover{background:var(--green2);transform:translateY(-2px);box-shadow:0 8px 32px rgba(125,216,125,.35);}
+.btn-secondary{
+  background:transparent;color:var(--tx);
+  padding:13px 28px;border-radius:8px;text-decoration:none;
+  font-family:'IBM Plex Mono',monospace;font-size:13px;
+  border:1px solid var(--b2);transition:all .18s;
+  display:inline-flex;align-items:center;gap:8px;
+}
+.btn-secondary:hover{border-color:var(--b3);background:var(--s2);}
+
+/* hero preview */
+.hero-preview{
+  width:100%;max-width:900px;
+  border:1px solid var(--b2);border-radius:14px;
+  background:var(--s1);overflow:hidden;
+  box-shadow:0 40px 100px rgba(0,0,0,.7),0 0 0 1px var(--b1);
+  position:relative;
+}
+.preview-bar{
+  padding:10px 16px;background:var(--s2);border-bottom:1px solid var(--b1);
+  display:flex;align-items:center;gap:8px;
+}
+.pb-dot{width:10px;height:10px;border-radius:50%;}
+.preview-url{
+  flex:1;background:var(--s3);border-radius:5px;
+  padding:4px 10px;font-size:10px;color:var(--mu);text-align:center;
+}
+.preview-canvas{
+  padding:20px;min-height:320px;position:relative;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 0%,rgba(125,216,125,.04),transparent 60%);
+}
+
+/* mini ERD preview */
+.mini-table{
+  position:absolute;background:var(--s2);border:1px solid var(--b2);
+  border-radius:8px;font-size:9px;overflow:hidden;
+  box-shadow:0 4px 16px rgba(0,0,0,.5);
+  animation:float 6s ease-in-out infinite;
+}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+.mt-head{padding:7px 10px;border-bottom:1px solid var(--b1);font-family:'Syne',sans-serif;font-size:10px;font-weight:700;}
+.mt-row{padding:3px 10px;color:var(--mu);display:flex;gap:8px;}
+.mt-row span:first-child{color:var(--pk,#f0c040);font-size:8px;min-width:18px;}
+.svg-line{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:visible;}
+
+/* ── FEATURES ── */
+.section{padding:80px 20px;max-width:1100px;margin:0 auto;}
+.section-label{font-size:11px;color:var(--green);letter-spacing:.15em;text-transform:uppercase;margin-bottom:12px;text-align:center;}
+.section-title{font-family:'Syne',sans-serif;font-size:clamp(28px,4vw,42px);font-weight:800;text-align:center;margin-bottom:14px;letter-spacing:-.02em;}
+.section-sub{color:var(--mu);text-align:center;max-width:500px;margin:0 auto 56px;font-size:14px;line-height:1.7;}
+
+.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1px;background:var(--b1);border:1px solid var(--b1);border-radius:14px;overflow:hidden;}
+.feature{background:var(--s1);padding:28px;transition:background .15s;}
+.feature:hover{background:var(--s2);}
+.feat-icon{font-size:28px;margin-bottom:14px;}
+.feat-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:8px;color:var(--tx);}
+.feat-desc{font-size:12px;color:var(--mu);line-height:1.7;}
+.feat-tag{display:inline-block;margin-top:10px;font-size:9px;padding:2px 8px;border-radius:3px;background:rgba(125,216,125,.1);color:var(--green);letter-spacing:.06em;text-transform:uppercase;}
+
+/* ── HOW IT WORKS ── */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;margin-top:0;}
+.step{text-align:center;padding:24px 16px;}
+.step-num{
+  width:40px;height:40px;border-radius:10px;
+  background:rgba(125,216,125,.1);border:1px solid rgba(125,216,125,.2);
+  display:grid;place-items:center;margin:0 auto 14px;
+  font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--green);
+}
+.step-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:7px;}
+.step-desc{font-size:11.5px;color:var(--mu);line-height:1.6;}
+.step-arrow{display:flex;align-items:center;justify-content:center;padding-top:20px;color:var(--b3);font-size:20px;}
+
+/* ── CTA SECTION ── */
+.cta-section{
+  margin:0 20px 80px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(125,216,125,.06),rgba(93,207,184,.06));
+  border:1px solid rgba(125,216,125,.15);
+  padding:60px 20px;text-align:center;position:relative;overflow:hidden;
+}
+.cta-section::before{
+  content:'';position:absolute;top:-50%;left:-50%;
+  width:200%;height:200%;
+  background:radial-gradient(ellipse at center,rgba(125,216,125,.06),transparent 60%);
+  pointer-events:none;
+}
+.cta-section h2{font-family:'Syne',sans-serif;font-size:clamp(24px,4vw,40px);font-weight:800;margin-bottom:14px;letter-spacing:-.02em;}
+.cta-section p{color:var(--mu);font-size:14px;margin-bottom:32px;max-width:440px;margin-left:auto;margin-right:auto;line-height:1.7;}
+
+/* ── FOOTER ── */
+footer{
+  border-top:1px solid var(--b1);padding:28px 40px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+}
+.footer-left{display:flex;align-items:center;gap:10px;}
+.footer-name{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;}
+.footer-name span{color:var(--green);}
+.footer-copy{font-size:11px;color:var(--mu);}
+.footer-links{display:flex;gap:16px;}
+.footer-link{font-size:11px;color:var(--mu);text-decoration:none;transition:color .15s;}
+.footer-link:hover{color:var(--green);}
+
+/* ── RESPONSIVE ── */
+@media(max-width:640px){
+  nav{padding:12px 20px;}
+  .nav-links .nav-link{display:none;}
+  footer{padding:20px;}
+  .steps{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="/" class="nav-logo">
+    <div class="logo-mark">E</div>
+    <span class="logo-name">ERD<span>Craft</span></span>
+  </a>
+  <div class="nav-links">
+    <a href="#features" class="nav-link">Features</a>
+    <a href="#how" class="nav-link">How it works</a>
+    <a href="https://github.com" target="_blank" class="nav-link">GitHub</a>
+    <a href="editor.html" class="nav-cta">Open Editor →</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+
+  <div class="hero-badge">
+    <span class="badge-dot"></span>
+    Free · No signup · Open source
+  </div>
+
+  <h1>Design your <span class="accent">database schema</span> visually</h1>
+
+  <p class="hero-sub">
+    Build, visualize, and share <strong>Entity Relationship Diagrams</strong> in seconds.
+    Import SQL, export PNG or code, share with a link.
+  </p>
+
+  <div class="hero-btns">
+    <a href="editor.html" class="btn-primary">
+      ⚡ Start Building — it's free
+    </a>
+    <a href="#features" class="btn-secondary">
+      See features ↓
+    </a>
+  </div>
+
+  <!-- Mini ERD Preview -->
+  <div class="hero-preview">
+    <div class="preview-bar">
+      <div class="pb-dot" style="background:#ff5f57"></div>
+      <div class="pb-dot" style="background:#febc2e"></div>
+      <div class="pb-dot" style="background:#28c840"></div>
+      <div class="preview-url">erdcraft.app/editor</div>
+    </div>
+    <div class="preview-canvas" id="preview-canvas">
+      <svg class="svg-line" id="preview-svg"></svg>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <div class="section-label">What you get</div>
+  <h2 class="section-title">Everything you need to design schemas</h2>
+  <p class="section-sub">No fluff, no paywalls. Just a fast, beautiful ERD editor that works in your browser.</p>
+
+  <div class="features-grid">
+    <div class="feature">
+      <div class="feat-icon">🖱️</div>
+      <div class="feat-title">Drag & Drop Editor</div>
+      <div class="feat-desc">Drag tables, draw connections, resize — everything updates in real-time. Snap to grid for precision layout.</div>
+      <span class="feat-tag">Interactive</span>
+    </div>
+    <div class="feature">
+      <div class="feat-icon">📥</div>
+      <div class="feat-title">Import SQL Schema</div>
+      <div class="feat-desc">Paste your existing CREATE TABLE statements and watch them instantly become a visual diagram.</div>
+      <span class="feat-tag">Import</span>
+    </div>
+    <div class="feature">
+      <div class="feat-icon">🔗</div>
+      <div class="feat-title">Share via Link</div>
+      <div class="feat-desc">Your entire schema is encoded in the URL. Share with teammates — no account, no backend needed.</div>
+      <span class="feat-tag">Collaboration</span>
+    </div>
+    <div class="feature">
+      <div class="feat-icon">💾</div>
+      <div class="feat-title">Export Anywhere</div>
+      <div class="feat-desc">Download as PNG for docs, SQL for your database, or JSON to import later. Your data, your format.</div>
+      <span class="feat-tag">Export</span>
+    </div>
+    <div class="feature">
+      <div class="feat-icon">✨</div>
+      <div class="feat-title">Relation Highlighting</div>
+      <div class="feat-desc">Click any table to highlight all its relationships. Instantly understand complex schemas.</div>
+      <span class="feat-tag">Visual</span>
+    </div>
+    <div class="feature">
+      <div class="feat-icon">↩️</div>
+      <div class="feat-title">Full Undo / Redo</div>
+      <div class="feat-desc">Every action is tracked. Ctrl+Z to undo, Ctrl+Y to redo. Experiment without fear.</div>
+      <span class="feat-tag">History</span>
+    </div>
+    <div class="feature">
+      <div class="feat-icon">🔍</div>
+      <div class="feat-title">Instant Search</div>
+      <div class="feat-desc">Ctrl+F to search across all tables and fields. Jump directly to what you're looking for.</div>
+      <span class="feat-tag">Search</span>
+    </div>
+    <div class="feature">
+      <div class="feat-icon">📝</div>
+      <div class="feat-title">Sticky Notes</div>
+      <div class="feat-desc">Add draggable notes anywhere on the canvas. Document decisions, leave comments, annotate sections.</div>
+      <span class="feat-tag">Notes</span>
+    </div>
+    <div class="feature">
+      <div class="feat-icon">🗺️</div>
+      <div class="feat-title">Minimap Navigation</div>
+      <div class="feat-desc">Always know where you are in large schemas with the always-visible minimap in the corner.</div>
+      <span class="feat-tag">Navigation</span>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how" style="padding-top:40px">
+  <div class="section-label">Getting started</div>
+  <h2 class="section-title">Up and running in 30 seconds</h2>
+  <p class="section-sub">No installation. No account. Just open and build.</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-title">Open the Editor</div>
+      <div class="step-desc">Click "Start Building" — the editor loads instantly in your browser. Nothing to install.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-title">Build your Schema</div>
+      <div class="step-desc">Add tables, define fields, draw relationships. Or paste SQL to import an existing schema.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-title">Share or Export</div>
+      <div class="step-desc">Copy the URL to share with your team, or export as PNG / SQL / JSON for your docs.</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<div style="max-width:1100px;margin:0 auto;padding:0 20px 80px">
+  <div class="cta-section">
+    <h2>Ready to design your schema?</h2>
+    <p>Free forever. No signup. Works offline. Your data never leaves your browser.</p>
+    <a href="editor.html" class="btn-primary" style="font-size:16px;padding:15px 36px">
+      ⚡ Open ERD Editor
+    </a>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-left">
+    <div class="logo-mark" style="width:26px;height:26px;font-size:10px;">E</div>
+    <div>
+      <div class="footer-name">ERD<span>Craft</span></div>
+      <div class="footer-copy">© 2026 · Made with ♥ by Upgrade Lab</div>
+    </div>
+  </div>
+  <div class="footer-links">
+    <a href="editor.html" class="footer-link">Editor</a>
+    <a href="https://github.com" class="footer-link">GitHub</a>
+    <a href="#features" class="footer-link">Features</a>
+  </div>
+</footer>
+
+<script>
+// ── Animated mini ERD preview ──
+const tables = [
+  {name:'users',col:'#7dd87d',x:40,y:30,fields:['id','email','name','created_at']},
+  {name:'projects',col:'#5dcfb8',x:260,y:20,fields:['id','user_id','title','status']},
+  {name:'tags',col:'#d4b84a',x:460,y:60,fields:['id','name','slug']},
+  {name:'project_tags',col:'#9b7dd4',x:330,y:190,fields:['project_id','tag_id']},
+  {name:'sessions',col:'#5da8d4',x:60,y:200,fields:['id','user_id','token','expires']},
+];
+const links=[
+  {from:0,to:1,col:'#7dd87d'},{from:1,to:3,col:'#5dcfb8'},{from:2,to:3,col:'#d4b84a'},
+  {from:0,to:4,col:'#7dd87d'},
+];
+
+const canvas=document.getElementById('preview-canvas');
+const svg=document.getElementById('preview-svg');
+const TW=140,TH_ROW=16,TH_HEAD=28;
+
+function buildMiniERD(){
+  tables.forEach((t,i)=>{
+    const h=TH_HEAD+t.fields.length*TH_ROW+8;
+    const div=document.createElement('div');
+    div.className='mini-table';
+    div.style.cssText=`left:${t.x}px;top:${t.y}px;width:${TW}px;animation-delay:${i*.3}s`;
+    let rows=t.fields.map((f,fi)=>`<div class="mt-row"><span>${fi===0?'PK':fi===1&&f.includes('_id')?'FK':''}</span>${f}</div>`).join('');
+    div.innerHTML=`<div class="mt-head" style="color:${t.col}">${t.name}</div>${rows}`;
+    canvas.appendChild(div);
+  });
+
+  // draw SVG lines
+  const svgNS='http://www.w3.org/2000/svg';
+  function getCenter(t){return{x:t.x+TW/2,y:t.y+TH_HEAD/2};}
+  links.forEach(l=>{
+    const f=tables[l.from],to=tables[l.to];
+    const fc=getCenter(f),tc=getCenter(to);
+    const dx=tc.x-fc.x;
+    const path=document.createElementNS(svgNS,'path');
+    path.setAttribute('d',`M${fc.x},${fc.y} C${fc.x+dx*.4},${fc.y} ${tc.x-dx*.4},${tc.y} ${tc.x},${tc.y}`);
+    path.setAttribute('fill','none');path.setAttribute('stroke',l.col);
+    path.setAttribute('stroke-width','1.5');path.setAttribute('opacity','.5');
+    svg.appendChild(path);
+  });
+}
+buildMiniERD();
+</script>
+</body>
+</html>
