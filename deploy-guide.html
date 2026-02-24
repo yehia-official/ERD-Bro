@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERDCraft · Deploy Guide</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080b08;--s1:#0d110d;--s2:#131813;--s3:#181e18;
+  --b1:#1c221c;--b2:#263026;--b3:#344034;
+  --tx:#d8e8d8;--mu:#527252;--mu2:#364e36;
+  --green:#7dd87d;--teal:#5dcfb8;--gold:#d4b84a;--rose:#d46b6b;--violet:#9b7dd4;
+}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--tx);font-family:'IBM Plex Mono',monospace;line-height:1.6;}
+
+/* NOISE */
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");opacity:.5;}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:100;background:rgba(8,11,8,.95);border-bottom:1px solid var(--b1);backdrop-filter:blur(16px);padding:14px 40px;display:flex;align-items:center;justify-content:space-between;}
+.logo{display:flex;align-items:center;gap:9px;text-decoration:none;}
+.logo-m{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,var(--green),var(--teal));display:grid;place-items:center;font-family:'Syne',sans-serif;font-size:11px;font-weight:800;color:#080b08;}
+.logo-n{font-family:'Syne',sans-serif;font-size:14px;font-weight:800;color:var(--tx);}
+.logo-n span{color:var(--green);}
+.nav-r{display:flex;gap:8px;}
+.nb{background:var(--s2);border:1px solid var(--b1);color:var(--mu);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:6px 14px;border-radius:6px;cursor:pointer;text-decoration:none;transition:all .14s;}
+.nb:hover{border-color:var(--b3);color:var(--tx);}
+.nb.pri{background:var(--green);color:#080b08;font-weight:600;border-color:var(--green);}
+.nb.pri:hover{background:#a8f0a8;}
+
+/* HERO */
+.hero{max-width:800px;margin:0 auto;padding:80px 24px 60px;text-align:center;position:relative;}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(125,216,125,.08);border:1px solid rgba(125,216,125,.2);color:var(--green);font-size:10.5px;padding:4px 12px;border-radius:20px;margin-bottom:24px;letter-spacing:.06em;}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+h1{font-family:'Syne',sans-serif;font-size:clamp(28px,5vw,52px);font-weight:800;line-height:1.1;letter-spacing:-.03em;margin-bottom:16px;}
+h1 em{font-style:normal;background:linear-gradient(135deg,var(--green),var(--teal));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero-sub{font-size:14px;color:var(--mu);max-width:480px;margin:0 auto 40px;line-height:1.75;}
+
+/* PROGRESS BAR */
+.progress{max-width:720px;margin:0 auto 60px;padding:0 24px;}
+.prog-track{display:flex;align-items:center;justify-content:center;gap:0;position:relative;}
+.prog-track::before{content:'';position:absolute;top:50%;left:10%;right:10%;height:1px;background:var(--b2);z-index:0;}
+.prog-step{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;z-index:1;flex:1;max-width:100px;}
+.ps-num{width:32px;height:32px;border-radius:8px;background:var(--s2);border:1.5px solid var(--b2);display:grid;place-items:center;font-family:'Syne',sans-serif;font-size:13px;font-weight:800;color:var(--mu);transition:all .3s;cursor:pointer;}
+.ps-num:hover,.ps-num.done{background:rgba(125,216,125,.1);border-color:var(--green);color:var(--green);}
+.ps-lbl{font-size:9px;color:var(--mu);text-align:center;letter-spacing:.04em;}
+
+/* SECTIONS */
+.guide{max-width:720px;margin:0 auto;padding:0 24px 80px;}
+
+.step-card{background:var(--s1);border:1px solid var(--b1);border-radius:12px;margin-bottom:16px;overflow:hidden;transition:border-color .15s;}
+.step-card:hover{border-color:var(--b2);}
+.step-header{display:flex;align-items:center;gap:14px;padding:18px 20px;cursor:pointer;user-select:none;}
+.step-num-big{width:36px;height:36px;border-radius:9px;flex-shrink:0;display:grid;place-items:center;font-family:'Syne',sans-serif;font-size:15px;font-weight:800;}
+.step-title-wrap{}
+.step-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--tx);}
+.step-sub{font-size:10.5px;color:var(--mu);margin-top:2px;}
+.step-arrow{margin-left:auto;color:var(--mu);font-size:14px;transition:transform .2s;}
+.step-card.open .step-arrow{transform:rotate(180deg);}
+.step-body{display:none;padding:0 20px 20px;}
+.step-card.open .step-body{display:block;}
+
+/* Step colors */
+.sc-1 .step-num-big{background:rgba(125,216,125,.12);color:var(--green);}
+.sc-2 .step-num-big{background:rgba(93,207,184,.12);color:var(--teal);}
+.sc-3 .step-num-big{background:rgba(212,184,74,.12);color:var(--gold);}
+.sc-4 .step-num-big{background:rgba(155,125,212,.12);color:var(--violet);}
+.sc-5 .step-num-big{background:rgba(212,107,107,.12);color:var(--rose);}
+
+/* CODE BLOCKS */
+.code-block{position:relative;background:var(--s3);border:1px solid var(--b2);border-radius:8px;margin:12px 0;}
+.code-header{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--b1);}
+.code-lang{font-size:9px;color:var(--mu);letter-spacing:.08em;text-transform:uppercase;}
+.code-copy{background:transparent;border:1px solid var(--b2);color:var(--mu);font-size:9px;padding:3px 8px;border-radius:3px;cursor:pointer;font-family:'IBM Plex Mono',monospace;transition:all .12s;}
+.code-copy:hover{border-color:var(--green);color:var(--green);}
+pre{padding:14px;font-size:11px;overflow-x:auto;line-height:1.65;}
+code{font-family:'IBM Plex Mono',monospace;}
+.hl-green{color:var(--green);}
+.hl-gold{color:var(--gold);}
+.hl-teal{color:var(--teal);}
+.hl-mu{color:var(--mu);}
+.hl-rose{color:var(--rose);}
+
+/* CALLOUTS */
+.callout{border-radius:8px;padding:12px 14px;margin:12px 0;font-size:11.5px;line-height:1.6;display:flex;gap:10px;}
+.callout-tip{background:rgba(125,216,125,.07);border:1px solid rgba(125,216,125,.15);color:var(--tx);}
+.callout-warn{background:rgba(212,184,74,.07);border:1px solid rgba(212,184,74,.15);color:var(--tx);}
+.callout-info{background:rgba(93,207,184,.07);border:1px solid rgba(93,207,184,.15);color:var(--tx);}
+.callout-icon{font-size:14px;flex-shrink:0;margin-top:1px;}
+
+/* CHECKLIST */
+.checklist{list-style:none;margin:10px 0;}
+.checklist li{display:flex;align-items:flex-start;gap:8px;padding:5px 0;font-size:11.5px;color:var(--mu);border-bottom:1px solid var(--b1);}
+.checklist li:last-child{border:none;}
+.checklist li::before{content:'○';color:var(--mu2);flex-shrink:0;margin-top:1px;}
+.checklist li.done::before{content:'✓';color:var(--green);}
+.checklist li span{color:var(--tx);}
+
+/* FILE TREE */
+.filetree{background:var(--s3);border:1px solid var(--b2);border-radius:8px;padding:14px 16px;margin:12px 0;font-size:11px;line-height:2;}
+.ft-dir{color:var(--gold);}
+.ft-file{color:var(--teal);}
+.ft-comment{color:var(--mu);}
+
+/* IMG PLACEHOLDER */
+.img-placeholder{background:var(--s3);border:1px solid var(--b2);border-radius:8px;height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin:12px 0;color:var(--mu);font-size:11px;}
+.img-placeholder .big{font-size:36px;}
+
+/* SECTION LABEL */
+.s-label{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--mu2);margin-bottom:4px;}
+p{font-size:12px;color:var(--mu);margin:8px 0;line-height:1.75;}
+p strong{color:var(--tx);}
+h3{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--tx);margin:14px 0 6px;}
+
+/* FINAL CTA */
+.final-cta{background:linear-gradient(135deg,rgba(125,216,125,.06),rgba(93,207,184,.06));border:1px solid rgba(125,216,125,.15);border-radius:14px;padding:40px 32px;text-align:center;margin:40px 0;}
+.final-cta h2{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:10px;letter-spacing:-.02em;}
+.final-cta p{font-size:12px;color:var(--mu);margin-bottom:24px;}
+.cta-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.cta-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 22px;border-radius:7px;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;transition:all .15s;}
+.cta-btn.pri{background:var(--green);color:#080b08;}
+.cta-btn.pri:hover{background:#a8f0a8;transform:translateY(-1px);}
+.cta-btn.sec{background:var(--s2);border:1px solid var(--b2);color:var(--tx);}
+.cta-btn.sec:hover{border-color:var(--b3);}
+
+/* COPY TOAST */
+#copy-toast{position:fixed;bottom:24px;right:24px;z-index:500;background:var(--s3);border:1px solid var(--green);border-radius:7px;padding:8px 16px;font-size:11px;color:var(--green);opacity:0;transition:opacity .3s;pointer-events:none;}
+#copy-toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="logo">
+    <div class="logo-m">E</div>
+    <span class="logo-n">ERD<span>Craft</span></span>
+  </a>
+  <div class="nav-r">
+    <a href="editor.html" class="nb">Open Editor</a>
+    <a href="https://github.com/new" target="_blank" class="nb pri">New GitHub Repo →</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-badge"><span class="dot"></span>Deployment Guide · GitHub Pages</div>
+  <h1>Ship your <em>ERD tool</em><br>in 5 minutes</h1>
+  <p class="hero-sub">Zero cost. Zero backend. Zero server. Just 3 HTML files on GitHub Pages — live and shareable with the world.</p>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress">
+  <div class="prog-track">
+    <div class="prog-step"><div class="ps-num" onclick="openStep(0)">1</div><div class="ps-lbl">Create Repo</div></div>
+    <div class="prog-step"><div class="ps-num" onclick="openStep(1)">2</div><div class="ps-lbl">Upload Files</div></div>
+    <div class="prog-step"><div class="ps-num" onclick="openStep(2)">3</div><div class="ps-lbl">Enable Pages</div></div>
+    <div class="prog-step"><div class="ps-num" onclick="openStep(3)">4</div><div class="ps-lbl">Custom Domain</div></div>
+    <div class="prog-step"><div class="ps-num" onclick="openStep(4)">5</div><div class="ps-lbl">Share!</div></div>
+  </div>
+</div>
+
+<div class="guide">
+
+  <!-- OVERVIEW -->
+  <div class="s-label">What you'll need</div>
+  <div class="filetree">
+    <div><span class="ft-dir">📁 erd-project/</span></div>
+    <div>&nbsp;&nbsp;<span class="ft-file">├── index.html</span> &nbsp;<span class="ft-comment">← Landing page</span></div>
+    <div>&nbsp;&nbsp;<span class="ft-file">├── editor.html</span> &nbsp;<span class="ft-comment">← ERD editor</span></div>
+    <div>&nbsp;&nbsp;<span class="ft-file">├── 404.html</span> &nbsp;&nbsp;&nbsp;<span class="ft-comment">← SPA redirect</span></div>
+    <div>&nbsp;&nbsp;<span class="ft-file">├── .nojekyll</span> &nbsp;&nbsp;<span class="ft-comment">← Disable Jekyll</span></div>
+    <div>&nbsp;&nbsp;<span class="ft-file">└── README.md</span> &nbsp;&nbsp;<span class="ft-comment">← Docs</span></div>
+  </div>
+  <div class="callout callout-info"><span class="callout-icon">ℹ️</span>كل الـ files موجودة بالفعل في الـ project اللي اتعمل. محتاج بس تـ upload على GitHub.</div>
+
+  <!-- STEP 1 -->
+  <div class="step-card sc-1 open" id="step-0">
+    <div class="step-header" onclick="toggleStep('step-0')">
+      <div class="step-num-big">1</div>
+      <div class="step-title-wrap">
+        <div class="step-title">Create GitHub Repository</div>
+        <div class="step-sub">مكان حفظ الكود على الإنترنت</div>
+      </div>
+      <span class="step-arrow">▼</span>
+    </div>
+    <div class="step-body">
+      <p>اروح على <strong>github.com</strong> وعمل account لو مش عندك، بعدين:</p>
+      <ul class="checklist">
+        <li><span>اضغط الـ <strong>+</strong> في الـ top-right → "New repository"</span></li>
+        <li><span>اكتب اسم الـ repo: <code style="color:var(--teal)">erdcraft</code> أو أي اسم تحبه</span></li>
+        <li><span>اختار <strong>Public</strong> (مهم عشان GitHub Pages تشتغل على الـ free plan)</span></li>
+        <li><span>اضغط <strong>"Create repository"</strong></span></li>
+      </ul>
+      <div class="callout callout-tip"><span class="callout-icon">💡</span>الاسم اللي هتختاره هيبقى جزء من الـ URL: <code style="color:var(--green)">yourusername.github.io/erdcraft</code></div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step-card sc-2" id="step-1">
+    <div class="step-header" onclick="toggleStep('step-1')">
+      <div class="step-num-big">2</div>
+      <div class="step-title-wrap">
+        <div class="step-title">Upload the Files</div>
+        <div class="step-sub">رفع الـ 5 files على GitHub</div>
+      </div>
+      <span class="step-arrow">▼</span>
+    </div>
+    <div class="step-body">
+      <h3>Option A: من الـ Browser (الأسهل)</h3>
+      <ul class="checklist">
+        <li><span>جوه الـ repo → اضغط <strong>"uploading an existing file"</strong></span></li>
+        <li><span>اسحب الـ files الـ 5 دول مرة واحدة: <code style="color:var(--teal)">index.html, editor.html, 404.html, .nojekyll, README.md</code></span></li>
+        <li><span>اضغط <strong>"Commit changes"</strong></span></li>
+      </ul>
+
+      <h3>Option B: Git CLI (للـ developers)</h3>
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">bash</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+        <pre><code><span class="hl-mu"># من جوه فولدر الـ project</span>
+<span class="hl-green">git</span> init
+<span class="hl-green">git</span> add .
+<span class="hl-green">git</span> commit -m <span class="hl-gold">"🚀 Initial release"</span>
+<span class="hl-green">git</span> branch -M main
+<span class="hl-green">git</span> remote add origin <span class="hl-teal">https://github.com/YOUR_USERNAME/erdcraft.git</span>
+<span class="hl-green">git</span> push -u origin main</code></pre>
+      </div>
+      <div class="callout callout-warn"><span class="callout-icon">⚠️</span>بدّل <code>YOUR_USERNAME</code> باسم الـ GitHub account بتاعك</div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="step-card sc-3" id="step-2">
+    <div class="step-header" onclick="toggleStep('step-2')">
+      <div class="step-num-big">3</div>
+      <div class="step-title-wrap">
+        <div class="step-title">Enable GitHub Pages</div>
+        <div class="step-sub">3 clicks وبقى live</div>
+      </div>
+      <span class="step-arrow">▼</span>
+    </div>
+    <div class="step-body">
+      <ul class="checklist">
+        <li><span>جوه الـ repo → اضغط <strong>Settings</strong> (التبويب الأخير)</span></li>
+        <li><span>في الـ sidebar اليسار → اضغط <strong>Pages</strong></span></li>
+        <li><span>تحت "Build and deployment" → Source: اختار <strong>Deploy from a branch</strong></span></li>
+        <li><span>Branch: اختار <strong>main</strong> ← <strong>/ (root)</strong></span></li>
+        <li><span>اضغط <strong>Save</strong></span></li>
+      </ul>
+
+      <div class="img-placeholder">
+        <span class="big">⚙️</span>
+        <span>Settings → Pages → Deploy from branch → main</span>
+      </div>
+
+      <div class="callout callout-tip"><span class="callout-icon">⏱️</span>بعد الـ Save، GitHub هياخد من <strong>30 ثانية لـ 2 دقيقة</strong> وبعدين يبعتلك الـ URL. تقدر تتابع الـ progress في تبويب <strong>Actions</strong></div>
+
+      <p>الـ URL هيبقى على الشكل ده:</p>
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">URL</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+        <pre><code><span class="hl-green">https://</span><span class="hl-teal">YOUR_USERNAME</span><span class="hl-green">.github.io/</span><span class="hl-gold">erdcraft</span></code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="step-card sc-4" id="step-3">
+    <div class="step-header" onclick="toggleStep('step-3')">
+      <div class="step-num-big">4</div>
+      <div class="step-title-wrap">
+        <div class="step-title">Custom Domain (اختياري)</div>
+        <div class="step-sub">erdcraft.io بدل github.io</div>
+      </div>
+      <span class="step-arrow">▼</span>
+    </div>
+    <div class="step-body">
+      <p>لو عايز domain زي <code style="color:var(--teal)">erdcraft.io</code> أو <code style="color:var(--teal)">erd.upgradelab.io</code>:</p>
+
+      <h3>1. اشتري الـ Domain</h3>
+      <p>من <strong>Namecheap</strong> أو <strong>Cloudflare</strong> (.io بـ ~$30/سنة، .com بـ ~$12/سنة)</p>
+
+      <h3>2. اضيف CNAME record</h3>
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">DNS Record</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+        <pre><code><span class="hl-mu">Type:</span>  CNAME
+<span class="hl-mu">Name:</span>  www  (أو @)
+<span class="hl-mu">Value:</span> <span class="hl-teal">YOUR_USERNAME.github.io</span></code></pre>
+      </div>
+
+      <h3>3. اربطه بالـ Repo</h3>
+      <ul class="checklist">
+        <li><span>Settings → Pages → Custom domain</span></li>
+        <li><span>اكتب الـ domain بتاعك واضغط Save</span></li>
+        <li><span>فعّل <strong>Enforce HTTPS</strong></span></li>
+      </ul>
+
+      <div class="callout callout-info"><span class="callout-icon">ℹ️</span>الـ DNS ممكن ياخد من 10 دقايق لـ 48 ساعة عشان ينتشر. ده طبيعي جداً.</div>
+    </div>
+  </div>
+
+  <!-- STEP 5 -->
+  <div class="step-card sc-5" id="step-4">
+    <div class="step-header" onclick="toggleStep('step-4')">
+      <div class="step-num-big">5</div>
+      <div class="step-title-wrap">
+        <div class="step-title">Share with the World! 🚀</div>
+        <div class="step-sub">الموقع live، خليه يوصل للناس</div>
+      </div>
+      <span class="step-arrow">▼</span>
+    </div>
+    <div class="step-body">
+      <p>الموقع بقى live! دلوقتي الخطوات الأخيرة عشان الناس تلاقيه:</p>
+
+      <h3>✅ Test كل حاجة</h3>
+      <ul class="checklist">
+        <li class="done"><span>الـ Landing page بتفتح صح</span></li>
+        <li class="done"><span>زرار "Open Editor" بيودي للـ editor</span></li>
+        <li><span>جرب Import SQL</span></li>
+        <li><span>جرب Share URL وافتحه في browser تاني</span></li>
+        <li><span>جرب Export PNG و SQL</span></li>
+        <li><span>جرب على Mobile</span></li>
+      </ul>
+
+      <h3>📣 انشره</h3>
+
+      <p>Tweet / LinkedIn post:</p>
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">Social Post</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+        <pre><code><span class="hl-tx">🚀 Just shipped ERDCraft — a free, open-source ERD editor
+that runs entirely in your browser.
+
+✅ Drag & drop tables
+✅ Import SQL schema
+✅ Share via URL (no backend!)
+✅ Export PNG / SQL / JSON
+✅ No signup needed
+
+Built it in a weekend using pure HTML/CSS/JS.
+
+Try it: https://YOUR_USERNAME.github.io/erdcraft
+
+#buildinpublic #opensource #developers</span></code></pre>
+      </div>
+
+      <h3>🌟 Add to GitHub's topics</h3>
+      <p>في الـ repo → اضغط ⚙️ جنب "About" → أضف:</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+        <span style="background:rgba(125,216,125,.1);border:1px solid rgba(125,216,125,.2);color:var(--green);font-size:9.5px;padding:3px 8px;border-radius:20px">erd</span>
+        <span style="background:rgba(125,216,125,.1);border:1px solid rgba(125,216,125,.2);color:var(--green);font-size:9.5px;padding:3px 8px;border-radius:20px">database</span>
+        <span style="background:rgba(125,216,125,.1);border:1px solid rgba(125,216,125,.2);color:var(--green);font-size:9.5px;padding:3px 8px;border-radius:20px">schema-design</span>
+        <span style="background:rgba(125,216,125,.1);border:1px solid rgba(125,216,125,.2);color:var(--green);font-size:9.5px;padding:3px 8px;border-radius:20px">developer-tools</span>
+        <span style="background:rgba(125,216,125,.1);border:1px solid rgba(125,216,125,.2);color:var(--green);font-size:9.5px;padding:3px 8px;border-radius:20px">open-source</span>
+        <span style="background:rgba(125,216,125,.1);border:1px solid rgba(125,216,125,.2);color:var(--green);font-size:9.5px;padding:3px 8px;border-radius:20px">postgresql</span>
+        <span style="background:rgba(125,216,125,.1);border:1px solid rgba(125,216,125,.2);color:var(--green);font-size:9.5px;padding:3px 8px;border-radius:20px">vanilla-js</span>
+      </div>
+
+      <div class="callout callout-tip"><span class="callout-icon">💡</span><strong>Submit to directories!</strong> اعمل submit على <a href="https://producthunt.com" target="_blank" style="color:var(--teal)">Product Hunt</a>، <a href="https://dev.to" target="_blank" style="color:var(--teal)">dev.to</a>، و <a href="https://news.ycombinator.com/submit" target="_blank" style="color:var(--teal)">Hacker News (Show HN)</a> عشان توصل لـ developers.</div>
+    </div>
+  </div>
+
+  <!-- TROUBLESHOOTING -->
+  <div style="margin-top:40px">
+    <div class="s-label">Troubleshooting</div>
+    <div class="step-card sc-1" id="step-trouble">
+      <div class="step-header" onclick="toggleStep('step-trouble')">
+        <div class="step-num-big" style="font-size:18px">🔧</div>
+        <div class="step-title-wrap">
+          <div class="step-title">Common Issues & Fixes</div>
+          <div class="step-sub">لو في مشكلة، الجواب هنا</div>
+        </div>
+        <span class="step-arrow">▼</span>
+      </div>
+      <div class="step-body">
+        <h3>❌ الصفحة مش بتفتح / 404</h3>
+        <p><strong>السبب:</strong> GitHub Pages لسه بتـ build.<br>
+        <strong>الحل:</strong> استنى 2-3 دقايق وعمل Refresh. تقدر تتابع في Actions tab.</p>
+
+        <h3>❌ editor.html مش بتفتح</h3>
+        <p><strong>السبب:</strong> الـ link جوا الـ index.html لسه عمومي.<br>
+        <strong>الحل:</strong> افتح <code style="color:var(--teal)">yourusername.github.io/erdcraft/editor.html</code> مباشرة.</p>
+
+        <h3>❌ Share URL مش شغالة</h3>
+        <p><strong>السبب:</strong> الـ schema كبيرة جداً للـ URL.<br>
+        <strong>الحل:</strong> استخدم Export JSON وابعته منفصل.</p>
+
+        <h3>❌ .nojekyll مش ظاهر للـ upload</h3>
+        <p><strong>السبب:</strong> الـ browser بيخفي الـ files اللي بتبدأ بـ dot.<br>
+        <strong>الحل:</strong> في الـ repo، اعمل "Create new file"، اسميه <code style="color:var(--teal)">.nojekyll</code>، اتركه فاضي، واضغط Commit.</p>
+
+        <div class="callout callout-info"><span class="callout-icon">💬</span>في أي مشكلة تانية، افتح Issue على GitHub وأنا هرد.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FINAL CTA -->
+  <div class="final-cta">
+    <h2>🎉 You're ready to ship!</h2>
+    <p>كل حاجة جاهزة. خطوة واحدة بقت — ارفع الـ files وانشر.</p>
+    <div class="cta-btns">
+      <a href="https://github.com/new" target="_blank" class="cta-btn pri">Create GitHub Repo →</a>
+      <a href="editor.html" class="cta-btn sec">Preview Editor</a>
+    </div>
+  </div>
+
+</div>
+
+<div id="copy-toast">✓ Copied!</div>
+
+<script>
+function toggleStep(id){
+  const card=document.getElementById(id);
+  card.classList.toggle('open');
+}
+function openStep(idx){
+  const cards=document.querySelectorAll('.step-card');
+  cards.forEach((c,i)=>{if(i===idx)c.classList.add('open');else c.classList.remove('open');});
+  document.querySelectorAll('.step-card')[idx]?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function copyCode(btn){
+  const pre=btn.closest('.code-block').querySelector('pre');
+  navigator.clipboard.writeText(pre.textContent.trim()).then(()=>{
+    btn.textContent='✓';setTimeout(()=>btn.textContent='copy',1500);
+    const t=document.getElementById('copy-toast');t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),1500);
+  });
+}
+</script>
+</body>
+</html>

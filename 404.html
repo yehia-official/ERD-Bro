@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<script>
+  // Redirect all 404s back to index for clean URLs
+  const path = window.location.pathname;
+  if(path.includes('editor')) {
+    window.location.href = window.location.origin + '/editor.html' + window.location.search;
+  } else {
+    window.location.href = window.location.origin + '/index.html';
+  }
+</script>
+</head>
+<body></body>
+</html>
