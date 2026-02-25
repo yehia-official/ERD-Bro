@@ -3,8 +3,8 @@
 > Design, visualize, and share database schemas instantly. Free, no signup, no backend.
 
 ## 🚀 Live Demo
-Deploy to Vercel or GitHub Pages and share the link!
-
+[Deploy to Vercel or GitHub Pages and share the link!
+](https://erd-craft-gfp07xr9n-yehiaofficial10-1185s-projects.vercel.app/editor.html)
 ---
 
 ## ✨ Features
