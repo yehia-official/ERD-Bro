@@ -189,6 +189,128 @@ h1 .accent{
 .step-desc{font-size:11.5px;color:var(--mu);line-height:1.6;}
 .step-arrow{display:flex;align-items:center;justify-content:center;padding-top:20px;color:var(--b3);font-size:20px;}
 
+/* ── ANIMATIONS ── */
+
+/* Fade up on scroll */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .65s ease,transform .65s ease;}
+.reveal.visible{opacity:1;transform:translateY(0);}
+.reveal-delay-1{transition-delay:.1s;}
+.reveal-delay-2{transition-delay:.2s;}
+.reveal-delay-3{transition-delay:.3s;}
+.reveal-delay-4{transition-delay:.4s;}
+.reveal-delay-5{transition-delay:.5s;}
+
+/* Hero entrance animations */
+@keyframes heroFadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes heroScale{from{opacity:0;transform:scale(.97) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes glowPulse{0%,100%{opacity:.6}50%{opacity:1}}
+
+.hero-badge{animation:heroFadeUp .6s ease .1s both;}
+h1{animation:heroFadeUp .7s ease .2s both;}
+.hero-sub{animation:heroFadeUp .7s ease .35s both;}
+.hero-btns{animation:heroFadeUp .7s ease .5s both;}
+.hero-preview{animation:heroScale .9s ease .65s both;}
+.hero-glow{animation:glowPulse 4s ease-in-out infinite;}
+
+/* Floating tables animation in hero */
+.mini-table:nth-child(1){animation:float1 7s ease-in-out infinite;}
+.mini-table:nth-child(2){animation:float2 9s ease-in-out infinite .5s;}
+.mini-table:nth-child(3){animation:float3 8s ease-in-out infinite 1s;}
+.mini-table:nth-child(4){animation:float4 10s ease-in-out infinite .3s;}
+.mini-table:nth-child(5){animation:float1 7.5s ease-in-out infinite 1.5s;}
+@keyframes float1{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-8px) rotate(.3deg)}}
+@keyframes float2{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-5px) rotate(-.2deg)}}
+@keyframes float3{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}80%{transform:translateY(-3px)}}
+@keyframes float4{0%,100%{transform:translateY(-3px)}50%{transform:translateY(5px)}}
+
+/* Typing cursor on hero h1 */
+.cursor-blink{
+  display:inline-block;width:3px;height:.8em;
+  background:var(--green);border-radius:1px;margin-left:2px;vertical-align:text-bottom;
+  animation:cursorBlink 1.1s step-end infinite;
+}
+@keyframes cursorBlink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* Feature card animations */
+.feature{
+  transition:background .18s,transform .18s,box-shadow .18s;
+  transform:translateY(0);
+}
+.feature:hover{
+  background:var(--s2);
+  transform:translateY(-3px);
+  box-shadow:0 12px 40px rgba(0,0,0,.5);
+  z-index:1;position:relative;
+}
+.feature:hover .feat-icon{
+  animation:iconBounce .4s ease;
+}
+@keyframes iconBounce{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+.feat-icon{transition:transform .15s;font-size:28px;margin-bottom:14px;display:inline-block;}
+
+/* Animated connection line in preview */
+.animated-edge{
+  stroke-dasharray:200;
+  stroke-dashoffset:200;
+  animation:drawEdge 1.5s ease forwards;
+}
+@keyframes drawEdge{to{stroke-dashoffset:0}}
+
+/* Step number pulse on hover */
+.step:hover .step-num{
+  background:rgba(125,216,125,.2);
+  border-color:rgba(125,216,125,.5);
+  transform:scale(1.08);
+  transition:all .2s;
+}
+.step-num{transition:all .2s;}
+
+/* Counter animation */
+.count-up{
+  font-family:'Syne',sans-serif;font-size:clamp(32px,5vw,56px);
+  font-weight:800;color:var(--green);display:block;line-height:1;
+}
+
+/* Stats bar */
+.stats-bar{
+  display:flex;justify-content:center;gap:60px;flex-wrap:wrap;
+  padding:48px 20px;border-top:1px solid var(--b1);border-bottom:1px solid var(--b1);
+  background:var(--s1);margin:0;
+}
+.stat-item{text-align:center;}
+.stat-label{font-size:11px;color:var(--mu);margin-top:6px;letter-spacing:.05em;}
+
+/* Nav scroll effect */
+nav.scrolled{
+  background:rgba(8,10,8,.98);
+  box-shadow:0 4px 32px rgba(0,0,0,.4);
+}
+
+/* Grid animated bg */
+.hero-grid{
+  animation:gridFade 1.5s ease .1s both;
+}
+@keyframes gridFade{from{opacity:0}to{opacity:.4}}
+
+/* Gradient text shimmer */
+.accent{
+  background-size:200% auto;
+  animation:shimmer 4s linear infinite;
+}
+@keyframes shimmer{0%{background-position:0% center}100%{background-position:200% center}}
+
+/* CTA button glow pulse */
+.btn-primary{
+  position:relative;overflow:hidden;
+}
+.btn-primary::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);
+  transform:translateX(-100%);
+  animation:btnShine 3s ease-in-out infinite 1s;
+}
+@keyframes btnShine{0%,70%{transform:translateX(-100%)}80%{transform:translateX(100%)}100%{transform:translateX(100%)}}
+
 /* ── CTA SECTION ── */
 .cta-section{
   margin:0 20px 80px;border-radius:16px;
@@ -224,6 +346,7 @@ footer{
   .nav-links .nav-link{display:none;}
   footer{padding:20px;}
   .steps{grid-template-columns:1fr;}
+  .stats-bar{gap:32px;padding:32px 16px;}
 }
 </style>
 </head>
@@ -283,62 +406,82 @@ footer{
   </div>
 </section>
 
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-item reveal">
+    <span class="count-up" data-target="100">0</span>
+    <div class="stat-label">% Free forever</div>
+  </div>
+  <div class="stat-item reveal reveal-delay-1">
+    <span class="count-up" data-target="0">0</span>
+    <div class="stat-label">Signup required</div>
+  </div>
+  <div class="stat-item reveal reveal-delay-2">
+    <span class="count-up" data-target="3">0</span>
+    <div class="stat-label">Export formats</div>
+  </div>
+  <div class="stat-item reveal reveal-delay-3">
+    <span class="count-up" data-target="30">0</span>
+    <div class="stat-label">Seconds to start</div>
+  </div>
+</div>
+
 <!-- FEATURES -->
 <section class="section" id="features">
-  <div class="section-label">What you get</div>
-  <h2 class="section-title">Everything you need to design schemas</h2>
-  <p class="section-sub">No fluff, no paywalls. Just a fast, beautiful ERD editor that works in your browser.</p>
+  <div class="section-label reveal">What you get</div>
+  <h2 class="section-title reveal reveal-delay-1">Everything you need to design schemas</h2>
+  <p class="section-sub reveal reveal-delay-2">No fluff, no paywalls. Just a fast, beautiful ERD editor that works in your browser.</p>
 
   <div class="features-grid">
-    <div class="feature">
+    <div class="feature reveal">
       <div class="feat-icon">🖱️</div>
       <div class="feat-title">Drag & Drop Editor</div>
       <div class="feat-desc">Drag tables, draw connections, resize — everything updates in real-time. Snap to grid for precision layout.</div>
       <span class="feat-tag">Interactive</span>
     </div>
-    <div class="feature">
+    <div class="feature reveal reveal-delay-1">
       <div class="feat-icon">📥</div>
       <div class="feat-title">Import SQL Schema</div>
       <div class="feat-desc">Paste your existing CREATE TABLE statements and watch them instantly become a visual diagram.</div>
       <span class="feat-tag">Import</span>
     </div>
-    <div class="feature">
+    <div class="feature reveal reveal-delay-2">
       <div class="feat-icon">🔗</div>
       <div class="feat-title">Share via Link</div>
       <div class="feat-desc">Your entire schema is encoded in the URL. Share with teammates — no account, no backend needed.</div>
       <span class="feat-tag">Collaboration</span>
     </div>
-    <div class="feature">
+    <div class="feature reveal reveal-delay-3">
       <div class="feat-icon">💾</div>
       <div class="feat-title">Export Anywhere</div>
       <div class="feat-desc">Download as PNG for docs, SQL for your database, or JSON to import later. Your data, your format.</div>
       <span class="feat-tag">Export</span>
     </div>
-    <div class="feature">
+    <div class="feature reveal reveal-delay-4">
       <div class="feat-icon">✨</div>
       <div class="feat-title">Relation Highlighting</div>
       <div class="feat-desc">Click any table to highlight all its relationships. Instantly understand complex schemas.</div>
       <span class="feat-tag">Visual</span>
     </div>
-    <div class="feature">
+    <div class="feature reveal reveal-delay-5">
       <div class="feat-icon">↩️</div>
       <div class="feat-title">Full Undo / Redo</div>
       <div class="feat-desc">Every action is tracked. Ctrl+Z to undo, Ctrl+Y to redo. Experiment without fear.</div>
       <span class="feat-tag">History</span>
     </div>
-    <div class="feature">
+    <div class="feature reveal">
       <div class="feat-icon">🔍</div>
       <div class="feat-title">Instant Search</div>
       <div class="feat-desc">Ctrl+F to search across all tables and fields. Jump directly to what you're looking for.</div>
       <span class="feat-tag">Search</span>
     </div>
-    <div class="feature">
+    <div class="feature reveal reveal-delay-1">
       <div class="feat-icon">📝</div>
       <div class="feat-title">Sticky Notes</div>
       <div class="feat-desc">Add draggable notes anywhere on the canvas. Document decisions, leave comments, annotate sections.</div>
       <span class="feat-tag">Notes</span>
     </div>
-    <div class="feature">
+    <div class="feature reveal reveal-delay-2">
       <div class="feat-icon">🗺️</div>
       <div class="feat-title">Minimap Navigation</div>
       <div class="feat-desc">Always know where you are in large schemas with the always-visible minimap in the corner.</div>
@@ -400,49 +543,152 @@ footer{
 </footer>
 
 <script>
-// ── Animated mini ERD preview ──
+// ── 1. Animated mini ERD preview ──
 const tables = [
-  {name:'users',col:'#7dd87d',x:40,y:30,fields:['id','email','name','created_at']},
-  {name:'projects',col:'#5dcfb8',x:260,y:20,fields:['id','user_id','title','status']},
-  {name:'tags',col:'#d4b84a',x:460,y:60,fields:['id','name','slug']},
-  {name:'project_tags',col:'#9b7dd4',x:330,y:190,fields:['project_id','tag_id']},
-  {name:'sessions',col:'#5da8d4',x:60,y:200,fields:['id','user_id','token','expires']},
+  {name:'users',    col:'#7dd87d', x:30,  y:25,  fields:['id','email','name','created_at']},
+  {name:'projects', col:'#5dcfb8', x:255, y:15,  fields:['id','user_id','title','status']},
+  {name:'tags',     col:'#d4b84a', x:460, y:55,  fields:['id','name','slug']},
+  {name:'proj_tags',col:'#9b7dd4', x:325, y:195, fields:['project_id','tag_id']},
+  {name:'sessions', col:'#5da8d4', x:50,  y:195, fields:['id','user_id','token','expires']},
 ];
 const links=[
-  {from:0,to:1,col:'#7dd87d'},{from:1,to:3,col:'#5dcfb8'},{from:2,to:3,col:'#d4b84a'},
-  {from:0,to:4,col:'#7dd87d'},
+  {from:0,to:1,col:'#7dd87d',delay:0.2},
+  {from:1,to:3,col:'#5dcfb8',delay:0.6},
+  {from:2,to:3,col:'#d4b84a',delay:1.0},
+  {from:0,to:4,col:'#7dd87d',delay:1.4},
 ];
 
-const canvas=document.getElementById('preview-canvas');
-const svg=document.getElementById('preview-svg');
-const TW=140,TH_ROW=16,TH_HEAD=28;
+const canvas = document.getElementById('preview-canvas');
+const svg    = document.getElementById('preview-svg');
+const TW=138, TH_ROW=15, TH_HEAD=26;
 
 function buildMiniERD(){
-  tables.forEach((t,i)=>{
-    const h=TH_HEAD+t.fields.length*TH_ROW+8;
-    const div=document.createElement('div');
-    div.className='mini-table';
-    div.style.cssText=`left:${t.x}px;top:${t.y}px;width:${TW}px;animation-delay:${i*.3}s`;
-    let rows=t.fields.map((f,fi)=>`<div class="mt-row"><span>${fi===0?'PK':fi===1&&f.includes('_id')?'FK':''}</span>${f}</div>`).join('');
-    div.innerHTML=`<div class="mt-head" style="color:${t.col}">${t.name}</div>${rows}`;
-    canvas.appendChild(div);
+  const svgNS='http://www.w3.org/2000/svg';
+
+  // Draw animated edges first (behind tables)
+  links.forEach((l,i)=>{
+    const f=tables[l.from], t=tables[l.to];
+    const fx=f.x+TW/2, fy=f.y+TH_HEAD/2;
+    const tx=t.x+TW/2, ty=t.y+TH_HEAD/2;
+    const dx=tx-fx;
+    const path=document.createElementNS(svgNS,'path');
+    path.setAttribute('d',`M${fx},${fy} C${fx+dx*.4},${fy} ${tx-dx*.4},${ty} ${tx},${ty}`);
+    path.setAttribute('fill','none');
+    path.setAttribute('stroke',l.col);
+    path.setAttribute('stroke-width','1.8');
+    path.setAttribute('opacity','.55');
+    path.classList.add('animated-edge');
+    path.style.animationDelay = l.delay + 's';
+    svg.appendChild(path);
+
+    // Arrow head
+    const arr=document.createElementNS(svgNS,'circle');
+    arr.setAttribute('cx',tx); arr.setAttribute('cy',ty); arr.setAttribute('r','3');
+    arr.setAttribute('fill',l.col); arr.setAttribute('opacity','.7');
+    arr.style.opacity='0';
+    arr.style.animation=`fadeIn .3s ease ${l.delay+1.2}s forwards`;
+    svg.appendChild(arr);
   });
 
-  // draw SVG lines
-  const svgNS='http://www.w3.org/2000/svg';
-  function getCenter(t){return{x:t.x+TW/2,y:t.y+TH_HEAD/2};}
-  links.forEach(l=>{
-    const f=tables[l.from],to=tables[l.to];
-    const fc=getCenter(f),tc=getCenter(to);
-    const dx=tc.x-fc.x;
-    const path=document.createElementNS(svgNS,'path');
-    path.setAttribute('d',`M${fc.x},${fc.y} C${fc.x+dx*.4},${fc.y} ${tc.x-dx*.4},${tc.y} ${tc.x},${tc.y}`);
-    path.setAttribute('fill','none');path.setAttribute('stroke',l.col);
-    path.setAttribute('stroke-width','1.5');path.setAttribute('opacity','.5');
-    svg.appendChild(path);
+  // Build table cards
+  tables.forEach((t,i)=>{
+    const div=document.createElement('div');
+    div.className='mini-table';
+    div.style.cssText=`left:${t.x}px;top:${t.y}px;width:${TW}px;opacity:0;animation:miniTableIn .4s ease ${i*.18+.1}s forwards`;
+    let rows=t.fields.map((f,fi)=>{
+      const k=fi===0?'PK':(fi===1&&f.includes('_id')?'FK':'');
+      return `<div class="mt-row">
+        <span style="color:${k==='PK'?'#f0c040':k==='FK'?'#5db8e0':'transparent'}">${k||'·'}</span>
+        ${f}
+      </div>`;
+    }).join('');
+    div.innerHTML=`<div class="mt-head" style="color:${t.col};border-bottom:1px solid rgba(255,255,255,.06);background:${t.col}10">${t.name}</div>${rows}`;
+    canvas.appendChild(div);
   });
 }
+
+// Add the mini table entrance keyframe dynamically
+const style=document.createElement('style');
+style.textContent=`
+  @keyframes miniTableIn{from{opacity:0;transform:scale(.9) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:.7}}
+`;
+document.head.appendChild(style);
 buildMiniERD();
+
+// ── 2. Scroll reveal ──
+const revealObs = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('visible');
+      // Counter animation
+      const counter=e.target.querySelector('.count-up');
+      if(counter && !counter.dataset.done){
+        counter.dataset.done='1';
+        animateCount(counter, parseInt(counter.dataset.target)||0);
+      }
+    }
+  });
+},{threshold:.15, rootMargin:'0px 0px -40px 0px'});
+
+document.querySelectorAll('.reveal').forEach(el=>revealObs.observe(el));
+
+// Trigger stat items inside stats-bar
+document.querySelectorAll('.stat-item').forEach(el=>{
+  el.classList.add('reveal');
+  revealObs.observe(el);
+});
+
+// ── 3. Count-up numbers ──
+function animateCount(el, target){
+  const dur=1400, start=performance.now();
+  const suffix = el.closest('.stat-item')?.querySelector('.stat-label')?.textContent.includes('second') ? 's' : (target===0?'':'');
+  function step(now){
+    const p=Math.min((now-start)/dur,1);
+    const ease=1-Math.pow(1-p,3);
+    el.textContent=Math.round(ease*target) + (target===0?'':suffix);
+    if(p<1)requestAnimationFrame(step);
+    else el.textContent=target+(target===0?'':'');
+  }
+  requestAnimationFrame(step);
+}
+
+// ── 4. Nav scroll effect ──
+window.addEventListener('scroll',()=>{
+  document.querySelector('nav').classList.toggle('scrolled', window.scrollY>20);
+},{ passive:true });
+
+// ── 5. Parallax glow on hero ──
+window.addEventListener('mousemove', e=>{
+  const glow=document.querySelector('.hero-glow');
+  if(!glow)return;
+  const x=(e.clientX/window.innerWidth - .5)*30;
+  const y=(e.clientY/window.innerHeight - .5)*20;
+  glow.style.transform=`translateX(calc(-50% + ${x}px)) translateY(${y}px)`;
+},{passive:true});
+
+// ── 6. Typewriter on h1 accent ──
+window.addEventListener('DOMContentLoaded',()=>{
+  const acc=document.querySelector('h1 .accent');
+  if(!acc)return;
+  const words=['database schema','data models','ERD diagrams','SQL schemas'];
+  let wi=0, ci=0, deleting=false;
+  function typeStep(){
+    const word=words[wi];
+    if(!deleting){
+      acc.textContent=word.slice(0,ci+1);
+      ci++;
+      if(ci===word.length){ setTimeout(()=>{deleting=true;typeStep();},2400); return; }
+      setTimeout(typeStep, 60+Math.random()*40);
+    } else {
+      acc.textContent=word.slice(0,ci-1);
+      ci--;
+      if(ci===0){ deleting=false; wi=(wi+1)%words.length; setTimeout(typeStep,400); return; }
+      setTimeout(typeStep, 35);
+    }
+  }
+  setTimeout(typeStep, 1600);
+});
 </script>
 </body>
 </html>
