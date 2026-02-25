@@ -16,96 +16,187 @@
 }
 html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font-family:'IBM Plex Mono',monospace;}
 
-/* ══ TOOLBAR ══ */
-#toolbar{
-  position:fixed;top:0;left:0;right:0;height:44px;z-index:300;
-  background:rgba(12,14,12,.99);border-bottom:1px solid var(--b1);
-  display:flex;align-items:center;gap:0;
-  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
-}
-#toolbar::-webkit-scrollbar{display:none;}
-#viewport{top:44px;}
+/* ══ TOOLBAR — Adaptive 4-tier system ══
+   ≥1280px  → icon + text label for all buttons
+   ≥900px   → icon + text for key buttons only
+   ≥600px   → icon-only, tooltips on hover
+   <600px   → toolbar hidden, mobile bottom bar shown
+═══════════════════════════════════════════════════ */
 
-.tb-brand{display:flex;align-items:center;gap:7px;padding:0 10px;border-right:1px solid var(--b1);height:100%;flex-shrink:0;text-decoration:none;}
-.tb-logo{width:22px;height:22px;border-radius:5px;background:linear-gradient(135deg,var(--green),var(--teal));display:grid;place-items:center;font-family:'Syne',sans-serif;font-size:9px;font-weight:800;color:#0c0e0c;flex-shrink:0;}
+/* ── Base ── */
+#toolbar{
+  position:fixed;top:0;left:0;right:0;
+  height:44px;z-index:300;
+  background:rgba(12,14,12,.99);
+  border-bottom:1px solid var(--b1);
+  display:flex;align-items:center;
+  overflow:hidden; /* no scroll — we hide groups instead */
+}
+
+.tb-brand{
+  display:flex;align-items:center;gap:7px;
+  padding:0 10px;border-right:1px solid var(--b1);
+  height:100%;flex-shrink:0;text-decoration:none;
+}
+.tb-logo{
+  width:22px;height:22px;border-radius:5px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--green),var(--teal));
+  display:grid;place-items:center;
+  font-family:'Syne',sans-serif;font-size:9px;font-weight:800;color:#0c0e0c;
+}
 .tb-name{font-family:'Syne',sans-serif;font-size:11px;font-weight:800;color:var(--tx);}
 .tb-name span{color:var(--green);}
-.tb-grp{display:flex;align-items:center;gap:2px;padding:0 5px;border-right:1px solid var(--b1);height:100%;flex-shrink:0;}
-.tb-lbl{font-size:7px;color:var(--mu2);letter-spacing:.08em;text-transform:uppercase;margin-right:1px;flex-shrink:0;}
+
+.tb-grp{
+  display:flex;align-items:center;gap:2px;
+  padding:0 4px;border-right:1px solid var(--b1);
+  height:100%;flex-shrink:0;
+}
+
+/* ── Btn base ── */
 .btn{
-  display:inline-flex;align-items:center;gap:3px;
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
   background:transparent;border:1px solid transparent;color:var(--mu);
   font-family:'IBM Plex Mono',monospace;font-size:9px;
-  padding:3px 7px;border-radius:4px;cursor:pointer;
-  transition:all .12s;white-space:nowrap;flex-shrink:0;height:26px;
+  padding:3px 6px;border-radius:4px;cursor:pointer;
+  transition:all .1s;white-space:nowrap;flex-shrink:0;
+  height:28px;position:relative;
+  -webkit-tap-highlight-color:transparent;
 }
 .btn:hover{border-color:var(--b2);color:var(--tx);background:var(--s2);}
+.btn:active{background:var(--s3);}
 .btn.on{background:rgba(125,216,125,.1);border-color:rgba(125,216,125,.35);color:var(--green);}
-.btn.danger:hover{border-color:rgba(212,107,107,.4);color:var(--rose);}
-.btn i{font-size:10px;font-style:normal;}
+.btn.danger:hover{background:rgba(212,107,107,.06);border-color:rgba(212,107,107,.4);color:var(--rose);}
+.btn i{font-size:12px;font-style:normal;line-height:1;flex-shrink:0;}
+
+/* text label inside btn — visible only at wider widths */
+.btn .bl{font-size:8.5px;display:none;}
+
+/* Tooltip (shown when .bl is hidden) */
+.btn[title]:hover::after{
+  content:attr(title);
+  position:absolute;bottom:calc(100% + 7px);left:50%;
+  transform:translateX(-50%);
+  background:var(--s3);border:1px solid var(--b2);
+  color:var(--tx);font-size:9px;padding:3px 9px;border-radius:4px;
+  white-space:nowrap;pointer-events:none;z-index:999;
+  animation:ttfade .12s ease;
+}
+@keyframes ttfade{from{opacity:0;transform:translateX(-50%) translateY(4px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+/* Mode pill */
 #mode-pill{
   margin-left:auto;margin-right:8px;font-size:8px;flex-shrink:0;
   padding:2px 8px;border-radius:3px;border:1px solid;pointer-events:none;
-  font-family:'IBM Plex Mono',monospace;transition:all .2s;letter-spacing:.06em;
+  font-family:'IBM Plex Mono',monospace;transition:all .2s;letter-spacing:.05em;
 }
 .mp-sel{background:rgba(93,168,212,.08);border-color:rgba(93,168,212,.35);color:var(--blue);}
 .mp-con{background:rgba(125,216,125,.08);border-color:rgba(125,216,125,.35);color:var(--green);}
 .mp-pan{background:rgba(155,125,212,.08);border-color:rgba(155,125,212,.35);color:var(--violet);}
 
+/* ──────────────────────────────────────────────
+   TIER 1 — ≥1280px: icon + text on everything
+────────────────────────────────────────────── */
+@media(min-width:1280px){
+  .btn .bl{display:inline;}
+  .btn{padding:3px 9px;}
+  /* suppress tooltip when label is already visible */
+  .btn[title]:hover::after{display:none;}
+}
+
+/* ──────────────────────────────────────────────
+   TIER 2 — 900–1279px: icon + text on key btns
+────────────────────────────────────────────── */
+@media(min-width:900px) and (max-width:1279px){
+  /* show labels only for mode + main actions */
+  #tb-mode .btn .bl{display:inline;}
+  #tb-add  .btn .bl{display:inline;}
+  #tb-tools .btn .bl{display:inline;}
+  #tb-mode .btn, #tb-add .btn, #tb-tools .btn{padding:3px 8px;}
+  /* hide mode tooltip since label is shown */
+  #tb-mode .btn[title]:hover::after,
+  #tb-add  .btn[title]:hover::after,
+  #tb-tools .btn[title]:hover::after{display:none;}
+}
+
+/* ──────────────────────────────────────────────
+   TIER 3 — 600–899px: icon-only, tooltip on hover
+   hide brand text + low-priority groups
+────────────────────────────────────────────── */
+@media(min-width:600px) and (max-width:899px){
+  .tb-name{display:none;}
+  #tb-edge{display:none;}   /* edge style less critical */
+  #tb-hist .btn{padding:3px 5px;}
+  .tb-grp{padding:0 3px;}
+}
+
+/* ──────────────────────────────────────────────
+   TIER 4 — <600px: full mobile — toolbar → bottom bar
+────────────────────────────────────────────── */
+@media(max-width:599px){
+  #toolbar{display:none;}
+  #viewport{top:0 !important;bottom:58px;}
+  #panel{display:none;}
+  #minimap{display:none;}
+  #zpill{display:none;}
+  #mob-bar{display:grid;}
+  #con-bar{top:0;}
+}
+
 /* ══ CONNECT GUIDE BAR ══ */
 #con-bar{
   position:fixed;top:44px;left:0;right:0;z-index:250;
-  background:rgba(10,16,10,.97);border-bottom:1px solid rgba(125,216,125,.2);
-  padding:6px 16px;display:none;align-items:center;justify-content:center;gap:16px;
-  backdrop-filter:blur(12px);
+  background:rgba(8,14,8,.97);border-bottom:1px solid rgba(125,216,125,.18);
+  padding:5px 16px;display:none;align-items:center;
+  justify-content:center;gap:14px;backdrop-filter:blur(12px);
+  animation:cbar-in .2s ease;
 }
+@keyframes cbar-in{from{transform:translateY(-100%);opacity:0}to{transform:translateY(0);opacity:1}}
 #con-bar.show{display:flex;}
-.cb-step{display:flex;align-items:center;gap:5px;font-size:10px;}
-.cb-num{width:17px;height:17px;border-radius:50%;border:1.5px solid var(--mu2);display:grid;place-items:center;font-size:7px;font-weight:700;color:var(--mu);flex-shrink:0;}
+.cb-step{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--mu);}
+.cb-num{
+  width:16px;height:16px;border-radius:50%;
+  border:1.5px solid var(--mu2);
+  display:grid;place-items:center;
+  font-size:7px;font-weight:700;color:var(--mu);flex-shrink:0;
+  transition:all .25s;
+}
 .cb-step.done .cb-num{border-color:var(--green);color:var(--green);background:rgba(125,216,125,.12);}
-.cb-step.done span{color:var(--tx);}
-.cb-step span{color:var(--mu);}
-.cb-sep{color:var(--b3);font-size:14px;}
-.cb-src{background:rgba(125,216,125,.1);border:1px solid rgba(125,216,125,.3);color:var(--green);font-size:9px;padding:1px 8px;border-radius:3px;font-family:'IBM Plex Mono',monospace;animation:cb-pulse 1.4s ease-in-out infinite;}
-@keyframes cb-pulse{0%,100%{opacity:1;}50%{opacity:.6;}}
-#cb-cancel{background:transparent;border:1px solid var(--b2);color:var(--mu);font-size:9px;padding:2px 9px;border-radius:3px;cursor:pointer;font-family:'IBM Plex Mono',monospace;margin-left:4px;}
+.cb-step.done{color:var(--tx);}
+.cb-sep{color:var(--b3);font-size:13px;}
+.cb-src{
+  display:none;background:rgba(125,216,125,.1);border:1px solid rgba(125,216,125,.3);
+  color:var(--green);font-size:9px;padding:1px 8px;border-radius:3px;
+  font-family:'IBM Plex Mono',monospace;
+  animation:cb-pulse 1.4s ease-in-out infinite;
+}
+@keyframes cb-pulse{0%,100%{opacity:1}50%{opacity:.55}}
+#cb-cancel{
+  background:transparent;border:1px solid var(--b2);color:var(--mu);
+  font-size:9px;padding:2px 9px;border-radius:3px;cursor:pointer;
+  font-family:'IBM Plex Mono',monospace;margin-left:8px;transition:all .1s;
+}
 #cb-cancel:hover{color:var(--rose);border-color:rgba(212,107,107,.4);}
-
-/* ══ RESPONSIVE TOOLBAR ══ */
-@media(max-width:1100px){
-  .tb-lbl{display:none;}
-  .tb-grp{padding:0 4px;}
-  .btn span.btn-txt{display:none;}
-}
-@media(max-width:768px){
-  #tb-imp,#tb-exp{display:none;}
-  .tb-brand .tb-name{display:none;}
-}
 
 /* ══ MOBILE BOTTOM BAR ══ */
 #mob-bar{
-  display:none;position:fixed;bottom:0;left:0;right:0;z-index:300;
+  display:none;
+  position:fixed;bottom:0;left:0;right:0;z-index:300;
   background:rgba(12,14,12,.99);border-top:1px solid var(--b1);
-  padding:4px 6px 8px;gap:0;grid-template-columns:repeat(5,1fr);
+  padding:4px 6px calc(4px + env(safe-area-inset-bottom));
+  grid-template-columns:repeat(5,1fr);gap:4px;
 }
 .mob-btn{
   display:flex;flex-direction:column;align-items:center;gap:2px;
   background:transparent;border:none;color:var(--mu);
-  font-family:'IBM Plex Mono',monospace;font-size:7px;cursor:pointer;
-  padding:5px 2px 3px;border-radius:6px;transition:color .12s;
+  font-family:'IBM Plex Mono',monospace;font-size:7px;
+  cursor:pointer;padding:5px 2px 3px;border-radius:6px;
+  transition:color .12s,background .12s;
+  -webkit-tap-highlight-color:transparent;
 }
-.mob-btn .mi{font-size:18px;line-height:1.2;}
+.mob-btn .mi{font-size:17px;line-height:1.2;font-style:normal;}
 .mob-btn.on{color:var(--green);}
 .mob-btn:active{background:var(--s2);}
-@media(max-width:580px){
-  #mob-bar{display:grid;}
-  #toolbar{display:none;}
-  #viewport{top:0 !important;bottom:60px;}
-  #panel{display:none;}
-  #minimap{bottom:72px;}
-  #zpill{bottom:72px;}
-  #con-bar{top:0;}
-}
 
 /* ══ SEARCH ══ */
 #search-wrap{
@@ -130,7 +221,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 .sr strong{color:var(--green);}
 
 /* ══ VIEWPORT ══ */
-#viewport{position:fixed;top:50px;left:0;right:0;bottom:0;overflow:hidden;}
+#viewport{position:fixed;top:44px;left:0;right:0;bottom:0;overflow:hidden;touch-action:none;}
 #grid-canvas{position:absolute;top:0;left:0;pointer-events:none;}
 #world{position:absolute;transform-origin:0 0;will-change:transform;}
 #edge-svg{position:absolute;top:0;left:0;width:8000px;height:8000px;pointer-events:none;overflow:visible;}
@@ -276,31 +367,39 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
   </a>
 
   <!-- MODE -->
-  <div class="tb-grp">
-    <button class="btn on" id="btn-sel" onclick="setMode('sel')" title="Select (S)"><i>↖</i><span class="btn-txt">Select</span></button>
-    <button class="btn" id="btn-con" onclick="setMode('con')" title="Connect tables (C)"><i>⟶</i><span class="btn-txt">Connect</span></button>
-    <button class="btn" id="btn-pan" onclick="setMode('pan')" title="Pan canvas (Space)"><i>✥</i><span class="btn-txt">Pan</span></button>
+  <div class="tb-grp" id="tb-mode">
+    <button class="btn on" id="btn-sel" onclick="setMode('sel')" title="Select (S)">
+      <i>↖</i><span class="bl">Select</span>
+    </button>
+    <button class="btn" id="btn-con" onclick="setMode('con')" title="Connect (C)">
+      <i>⟶</i><span class="bl">Connect</span>
+    </button>
+    <button class="btn" id="btn-pan" onclick="setMode('pan')" title="Pan (Space)">
+      <i>✥</i><span class="bl">Pan</span>
+    </button>
   </div>
 
   <!-- VIEW -->
-  <div class="tb-grp">
-    <button class="btn" onclick="fitAll()" title="Fit all tables"><i>⊞</i></button>
+  <div class="tb-grp" id="tb-view">
+    <button class="btn" onclick="fitAll()"    title="Fit all"><i>⊞</i></button>
     <button class="btn" onclick="resetView()" title="Reset view"><i>⌂</i></button>
-    <button class="btn" onclick="zoomD(0.15)" title="Zoom in" style="font-size:14px;font-weight:700">+</button>
-    <button class="btn" onclick="zoomD(-0.15)" title="Zoom out" style="font-size:14px;font-weight:700">−</button>
+    <button class="btn" onclick="zoomD(0.15)" title="Zoom in"  style="font-size:13px;font-weight:700">+</button>
+    <button class="btn" onclick="zoomD(-0.15)"title="Zoom out" style="font-size:13px;font-weight:700">−</button>
   </div>
 
   <!-- EDGE STYLE -->
   <div class="tb-grp" id="tb-edge">
-    <button class="btn on" id="es-bez" onclick="setES('bez')" title="Curved edges">〜</button>
-    <button class="btn" id="es-str" onclick="setES('str')" title="Straight edges">╱</button>
-    <button class="btn" id="es-stp" onclick="setES('stp')" title="Step edges">⌐</button>
+    <button class="btn on" id="es-bez" onclick="setES('bez')" title="Curved">〜</button>
+    <button class="btn"    id="es-str" onclick="setES('str')" title="Straight">╱</button>
+    <button class="btn"    id="es-stp" onclick="setES('stp')" title="Step">⌐</button>
   </div>
 
   <!-- ADD -->
-  <div class="tb-grp">
-    <button class="btn" onclick="openAdd()" title="Add table (T)"><i>⊞</i><span class="btn-txt">Table</span></button>
-    <button class="btn" onclick="addSticky()" title="Add sticky note"><i>📝</i></button>
+  <div class="tb-grp" id="tb-add">
+    <button class="btn" onclick="openAdd()"    title="Add table">
+      <i>⊞</i><span class="bl">Table</span>
+    </button>
+    <button class="btn" onclick="addSticky()"  title="Sticky note"><i>📝</i></button>
   </div>
 
   <!-- HISTORY -->
@@ -311,25 +410,31 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 
   <!-- IMPORT -->
   <div class="tb-grp" id="tb-imp">
-    <button class="btn" onclick="openImport()" title="Import SQL schema"><i>📥</i><span class="btn-txt">SQL</span></button>
-    <button class="btn" onclick="openLoad()" title="Load JSON schema"><i>📂</i></button>
+    <button class="btn" onclick="openImport()" title="Import SQL">
+      <i>📥</i><span class="bl">Import</span>
+    </button>
+    <button class="btn" onclick="openLoad()"   title="Load JSON"><i>📂</i></button>
   </div>
 
   <!-- EXPORT -->
   <div class="tb-grp" id="tb-exp">
-    <button class="btn" onclick="exportPNG()" title="Export as PNG image"><i>🖼</i></button>
-    <button class="btn" onclick="exportSQL()" title="Export SQL schema"><i>💾</i><span class="btn-txt">SQL</span></button>
-    <button class="btn" onclick="exportJSON()" title="Export JSON schema"><i>{}</i></button>
+    <button class="btn" onclick="exportPNG()"  title="PNG"><i>🖼</i></button>
+    <button class="btn" onclick="exportSQL()"  title="SQL">
+      <i>💾</i><span class="bl">Export</span>
+    </button>
+    <button class="btn" onclick="exportJSON()" title="JSON"><i>{}</i></button>
   </div>
 
   <!-- TOOLS -->
-  <div class="tb-grp">
-    <button class="btn" onclick="openSearch()" title="Search tables (Ctrl+F)"><i>🔍</i></button>
-    <button class="btn" onclick="shareURL()" title="Share via URL"><i>🔗</i><span class="btn-txt">Share</span></button>
-    <button class="btn danger" onclick="clearAll()" title="Clear canvas"><i>🗑</i></button>
+  <div class="tb-grp" id="tb-tools">
+    <button class="btn"        onclick="openSearch()" title="Search (Ctrl+F)"><i>🔍</i></button>
+    <button class="btn"        onclick="shareURL()"   title="Share URL">
+      <i>🔗</i><span class="bl">Share</span>
+    </button>
+    <button class="btn danger" onclick="clearAll()"   title="Clear"><i>🗑</i></button>
   </div>
 
-  <div id="mode-pill" class="mp-sel">SELECT</div>
+  <div id="mode-pill" class="mp-sel">SEL</div>
 </div>
 
 <!-- CONNECT GUIDE BANNER -->
@@ -1028,8 +1133,9 @@ function setMode(m){
   document.getElementById('btn-'+m)?.classList.add('on');
   document.getElementById('mb-'+m)?.classList.add('on');
   const pill=document.getElementById('mode-pill');
+  const labels={sel:'SEL',con:'CON',pan:'PAN'};
   pill.className='mp-'+m;
-  pill.textContent={sel:'SELECT',con:'CONNECT',pan:'PAN'}[m];
+  pill.textContent=labels[m]||m.toUpperCase();
   VP.style.cursor={sel:'default',con:'crosshair',pan:'grab'}[m]||'default';
 }
 function clearSel(){
