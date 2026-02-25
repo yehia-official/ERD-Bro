@@ -4,7 +4,7 @@
 
 ## 🚀 Live Demo
 [Deploy to Vercel or GitHub Pages and share the link!
-](https://erd-craft-gfp07xr9n-yehiaofficial10-1185s-projects.vercel.app/editor.html)
+](https://erd-craft-gfp07xr9n-yehiaofficial10-1185s-projects.vercel.app/index.html)
 ---
 
 ## ✨ Features
