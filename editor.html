@@ -18,35 +18,94 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 
 /* ══ TOOLBAR ══ */
 #toolbar{
-  position:fixed;top:0;left:0;right:0;height:50px;z-index:300;
-  background:rgba(12,14,12,.98);border-bottom:1px solid var(--b1);
-  display:flex;align-items:center;gap:0;overflow-x:auto;
+  position:fixed;top:0;left:0;right:0;height:44px;z-index:300;
+  background:rgba(12,14,12,.99);border-bottom:1px solid var(--b1);
+  display:flex;align-items:center;gap:0;
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
 }
-#toolbar::-webkit-scrollbar{height:0;}
-.tb-brand{display:flex;align-items:center;gap:9px;padding:0 12px;border-right:1px solid var(--b1);height:100%;flex-shrink:0;text-decoration:none;}
-.tb-logo{width:26px;height:26px;border-radius:6px;background:linear-gradient(135deg,var(--green),var(--teal));display:grid;place-items:center;font-family:'Syne',sans-serif;font-size:10px;font-weight:800;color:#0c0e0c;flex-shrink:0;}
-.tb-name{font-family:'Syne',sans-serif;font-size:12px;font-weight:800;color:var(--tx);}
+#toolbar::-webkit-scrollbar{display:none;}
+#viewport{top:44px;}
+
+.tb-brand{display:flex;align-items:center;gap:7px;padding:0 10px;border-right:1px solid var(--b1);height:100%;flex-shrink:0;text-decoration:none;}
+.tb-logo{width:22px;height:22px;border-radius:5px;background:linear-gradient(135deg,var(--green),var(--teal));display:grid;place-items:center;font-family:'Syne',sans-serif;font-size:9px;font-weight:800;color:#0c0e0c;flex-shrink:0;}
+.tb-name{font-family:'Syne',sans-serif;font-size:11px;font-weight:800;color:var(--tx);}
 .tb-name span{color:var(--green);}
-.tb-grp{display:flex;align-items:center;gap:3px;padding:0 8px;border-right:1px solid var(--b1);height:100%;flex-shrink:0;}
-.tb-lbl{font-size:8px;color:var(--mu2);letter-spacing:.1em;text-transform:uppercase;margin-right:2px;flex-shrink:0;}
+.tb-grp{display:flex;align-items:center;gap:2px;padding:0 5px;border-right:1px solid var(--b1);height:100%;flex-shrink:0;}
+.tb-lbl{font-size:7px;color:var(--mu2);letter-spacing:.08em;text-transform:uppercase;margin-right:1px;flex-shrink:0;}
 .btn{
-  display:inline-flex;align-items:center;gap:4px;
-  background:var(--s2);border:1px solid var(--b1);color:var(--mu);
-  font-family:'IBM Plex Mono',monospace;font-size:9.5px;
-  padding:4px 9px;border-radius:5px;cursor:pointer;transition:all .12s;white-space:nowrap;flex-shrink:0;
+  display:inline-flex;align-items:center;gap:3px;
+  background:transparent;border:1px solid transparent;color:var(--mu);
+  font-family:'IBM Plex Mono',monospace;font-size:9px;
+  padding:3px 7px;border-radius:4px;cursor:pointer;
+  transition:all .12s;white-space:nowrap;flex-shrink:0;height:26px;
 }
-.btn:hover{border-color:var(--b3);color:var(--tx);}
-.btn.on{background:rgba(125,216,125,.08);border-color:var(--green);color:var(--green);}
-.btn.danger:hover{border-color:var(--rose);color:var(--rose);}
-.btn i{font-size:11px;font-style:normal;}
+.btn:hover{border-color:var(--b2);color:var(--tx);background:var(--s2);}
+.btn.on{background:rgba(125,216,125,.1);border-color:rgba(125,216,125,.35);color:var(--green);}
+.btn.danger:hover{border-color:rgba(212,107,107,.4);color:var(--rose);}
+.btn i{font-size:10px;font-style:normal;}
 #mode-pill{
-  margin-left:auto;margin-right:10px;font-size:9px;flex-shrink:0;
-  padding:3px 9px;border-radius:4px;border:1px solid;
-  font-family:'IBM Plex Mono',monospace;transition:all .2s;
+  margin-left:auto;margin-right:8px;font-size:8px;flex-shrink:0;
+  padding:2px 8px;border-radius:3px;border:1px solid;pointer-events:none;
+  font-family:'IBM Plex Mono',monospace;transition:all .2s;letter-spacing:.06em;
 }
-.mp-sel{background:rgba(93,168,212,.1);border-color:var(--blue);color:var(--blue);}
-.mp-con{background:rgba(125,216,125,.1);border-color:var(--green);color:var(--green);}
-.mp-pan{background:rgba(155,125,212,.1);border-color:var(--violet);color:var(--violet);}
+.mp-sel{background:rgba(93,168,212,.08);border-color:rgba(93,168,212,.35);color:var(--blue);}
+.mp-con{background:rgba(125,216,125,.08);border-color:rgba(125,216,125,.35);color:var(--green);}
+.mp-pan{background:rgba(155,125,212,.08);border-color:rgba(155,125,212,.35);color:var(--violet);}
+
+/* ══ CONNECT GUIDE BAR ══ */
+#con-bar{
+  position:fixed;top:44px;left:0;right:0;z-index:250;
+  background:rgba(10,16,10,.97);border-bottom:1px solid rgba(125,216,125,.2);
+  padding:6px 16px;display:none;align-items:center;justify-content:center;gap:16px;
+  backdrop-filter:blur(12px);
+}
+#con-bar.show{display:flex;}
+.cb-step{display:flex;align-items:center;gap:5px;font-size:10px;}
+.cb-num{width:17px;height:17px;border-radius:50%;border:1.5px solid var(--mu2);display:grid;place-items:center;font-size:7px;font-weight:700;color:var(--mu);flex-shrink:0;}
+.cb-step.done .cb-num{border-color:var(--green);color:var(--green);background:rgba(125,216,125,.12);}
+.cb-step.done span{color:var(--tx);}
+.cb-step span{color:var(--mu);}
+.cb-sep{color:var(--b3);font-size:14px;}
+.cb-src{background:rgba(125,216,125,.1);border:1px solid rgba(125,216,125,.3);color:var(--green);font-size:9px;padding:1px 8px;border-radius:3px;font-family:'IBM Plex Mono',monospace;animation:cb-pulse 1.4s ease-in-out infinite;}
+@keyframes cb-pulse{0%,100%{opacity:1;}50%{opacity:.6;}}
+#cb-cancel{background:transparent;border:1px solid var(--b2);color:var(--mu);font-size:9px;padding:2px 9px;border-radius:3px;cursor:pointer;font-family:'IBM Plex Mono',monospace;margin-left:4px;}
+#cb-cancel:hover{color:var(--rose);border-color:rgba(212,107,107,.4);}
+
+/* ══ RESPONSIVE TOOLBAR ══ */
+@media(max-width:1100px){
+  .tb-lbl{display:none;}
+  .tb-grp{padding:0 4px;}
+  .btn span.btn-txt{display:none;}
+}
+@media(max-width:768px){
+  #tb-imp,#tb-exp{display:none;}
+  .tb-brand .tb-name{display:none;}
+}
+
+/* ══ MOBILE BOTTOM BAR ══ */
+#mob-bar{
+  display:none;position:fixed;bottom:0;left:0;right:0;z-index:300;
+  background:rgba(12,14,12,.99);border-top:1px solid var(--b1);
+  padding:4px 6px 8px;gap:0;grid-template-columns:repeat(5,1fr);
+}
+.mob-btn{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  background:transparent;border:none;color:var(--mu);
+  font-family:'IBM Plex Mono',monospace;font-size:7px;cursor:pointer;
+  padding:5px 2px 3px;border-radius:6px;transition:color .12s;
+}
+.mob-btn .mi{font-size:18px;line-height:1.2;}
+.mob-btn.on{color:var(--green);}
+.mob-btn:active{background:var(--s2);}
+@media(max-width:580px){
+  #mob-bar{display:grid;}
+  #toolbar{display:none;}
+  #viewport{top:0 !important;bottom:60px;}
+  #panel{display:none;}
+  #minimap{bottom:72px;}
+  #zpill{bottom:72px;}
+  #con-bar{top:0;}
+}
 
 /* ══ SEARCH ══ */
 #search-wrap{
@@ -216,60 +275,86 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
     <span class="tb-name">ERD<span>Craft</span></span>
   </a>
 
+  <!-- MODE -->
   <div class="tb-grp">
-    <span class="tb-lbl">Mode</span>
-    <button class="btn on" id="btn-sel" onclick="setMode('sel')"><i>↖</i>Select</button>
-    <button class="btn" id="btn-con" onclick="setMode('con')"><i>⟶</i>Connect</button>
-    <button class="btn" id="btn-pan" onclick="setMode('pan')"><i>✥</i>Pan</button>
+    <button class="btn on" id="btn-sel" onclick="setMode('sel')" title="Select (S)"><i>↖</i><span class="btn-txt">Select</span></button>
+    <button class="btn" id="btn-con" onclick="setMode('con')" title="Connect tables (C)"><i>⟶</i><span class="btn-txt">Connect</span></button>
+    <button class="btn" id="btn-pan" onclick="setMode('pan')" title="Pan canvas (Space)"><i>✥</i><span class="btn-txt">Pan</span></button>
   </div>
 
+  <!-- VIEW -->
   <div class="tb-grp">
-    <span class="tb-lbl">View</span>
-    <button class="btn" onclick="fitAll()"><i>⊞</i>Fit</button>
-    <button class="btn" onclick="resetView()"><i>⌂</i>Reset</button>
-    <button class="btn" onclick="zoomD(0.15)">+</button>
-    <button class="btn" onclick="zoomD(-0.15)">−</button>
+    <button class="btn" onclick="fitAll()" title="Fit all tables"><i>⊞</i></button>
+    <button class="btn" onclick="resetView()" title="Reset view"><i>⌂</i></button>
+    <button class="btn" onclick="zoomD(0.15)" title="Zoom in" style="font-size:14px;font-weight:700">+</button>
+    <button class="btn" onclick="zoomD(-0.15)" title="Zoom out" style="font-size:14px;font-weight:700">−</button>
   </div>
 
-  <div class="tb-grp">
-    <span class="tb-lbl">Edge</span>
-    <button class="btn on" id="es-bez" onclick="setES('bez')">Curved</button>
-    <button class="btn" id="es-str" onclick="setES('str')">Straight</button>
-    <button class="btn" id="es-stp" onclick="setES('stp')">Step</button>
+  <!-- EDGE STYLE -->
+  <div class="tb-grp" id="tb-edge">
+    <button class="btn on" id="es-bez" onclick="setES('bez')" title="Curved edges">〜</button>
+    <button class="btn" id="es-str" onclick="setES('str')" title="Straight edges">╱</button>
+    <button class="btn" id="es-stp" onclick="setES('stp')" title="Step edges">⌐</button>
   </div>
 
+  <!-- ADD -->
   <div class="tb-grp">
-    <span class="tb-lbl">Add</span>
-    <button class="btn" onclick="openAdd()"><i>⊞</i>Table</button>
-    <button class="btn" onclick="addSticky()"><i>📝</i>Note</button>
+    <button class="btn" onclick="openAdd()" title="Add table (T)"><i>⊞</i><span class="btn-txt">Table</span></button>
+    <button class="btn" onclick="addSticky()" title="Add sticky note"><i>📝</i></button>
   </div>
 
-  <div class="tb-grp">
-    <span class="tb-lbl">History</span>
-    <button class="btn" onclick="undo()" title="Ctrl+Z"><i>↩</i>Undo</button>
-    <button class="btn" onclick="redo()" title="Ctrl+Y"><i>↪</i>Redo</button>
+  <!-- HISTORY -->
+  <div class="tb-grp" id="tb-hist">
+    <button class="btn" onclick="undo()" title="Undo (Ctrl+Z)"><i>↩</i></button>
+    <button class="btn" onclick="redo()" title="Redo (Ctrl+Y)"><i>↪</i></button>
   </div>
 
-  <div class="tb-grp">
-    <span class="tb-lbl">Import</span>
-    <button class="btn" onclick="openImport()"><i>📥</i>SQL</button>
-    <button class="btn" onclick="openLoad()"><i>📂</i>JSON</button>
+  <!-- IMPORT -->
+  <div class="tb-grp" id="tb-imp">
+    <button class="btn" onclick="openImport()" title="Import SQL schema"><i>📥</i><span class="btn-txt">SQL</span></button>
+    <button class="btn" onclick="openLoad()" title="Load JSON schema"><i>📂</i></button>
   </div>
 
-  <div class="tb-grp">
-    <span class="tb-lbl">Export</span>
-    <button class="btn" onclick="exportPNG()"><i>🖼</i>PNG</button>
-    <button class="btn" onclick="exportSQL()"><i>💾</i>SQL</button>
-    <button class="btn" onclick="exportJSON()"><i>{}</i>JSON</button>
+  <!-- EXPORT -->
+  <div class="tb-grp" id="tb-exp">
+    <button class="btn" onclick="exportPNG()" title="Export as PNG image"><i>🖼</i></button>
+    <button class="btn" onclick="exportSQL()" title="Export SQL schema"><i>💾</i><span class="btn-txt">SQL</span></button>
+    <button class="btn" onclick="exportJSON()" title="Export JSON schema"><i>{}</i></button>
   </div>
 
+  <!-- TOOLS -->
   <div class="tb-grp">
-    <button class="btn" onclick="openSearch()"><i>🔍</i>Search</button>
-    <button class="btn" onclick="shareURL()"><i>🔗</i>Share</button>
-    <button class="btn danger" onclick="clearAll()"><i>🗑</i>Clear</button>
+    <button class="btn" onclick="openSearch()" title="Search tables (Ctrl+F)"><i>🔍</i></button>
+    <button class="btn" onclick="shareURL()" title="Share via URL"><i>🔗</i><span class="btn-txt">Share</span></button>
+    <button class="btn danger" onclick="clearAll()" title="Clear canvas"><i>🗑</i></button>
   </div>
 
   <div id="mode-pill" class="mp-sel">SELECT</div>
+</div>
+
+<!-- CONNECT GUIDE BANNER -->
+<div id="con-bar">
+  <div class="cb-step" id="cb-s1">
+    <div class="cb-num">1</div>
+    <span>Click source table</span>
+  </div>
+  <div class="cb-sep">→</div>
+  <div class="cb-step" id="cb-s2">
+    <div class="cb-num">2</div>
+    <span>Click target table to connect → <span id="cb-src-name" class="cb-src" style="display:none"></span></span>
+  </div>
+  <button id="cb-cancel" onclick="cancelConnect()">✕ Cancel</button>
+</div>
+
+<!-- MOBILE BOTTOM BAR -->
+<div id="mob-bar">
+  <div class="mob-row">
+    <button class="mob-btn on" id="mb-sel" onclick="setMode('sel')"><span class="mi">↖</span>Select</button>
+    <button class="mob-btn" id="mb-con" onclick="setMode('con')"><span class="mi">⟶</span>Connect</button>
+    <button class="mob-btn" id="mb-pan" onclick="setMode('pan')"><span class="mi">✥</span>Pan</button>
+    <button class="mob-btn" onclick="openAdd()"><span class="mi">⊞</span>Table</button>
+    <button class="mob-btn" onclick="openMobMore()"><span class="mi">⋯</span>More</button>
+  </div>
 </div>
 
 <!-- SEARCH -->
@@ -429,6 +514,27 @@ CREATE TABLE posts (
       <button class="mbtn" onclick="closeM('m-clear')">Cancel</button>
       <button class="mbtn" style="background:rgba(212,107,107,.1);border-color:var(--rose);color:var(--rose)" onclick="doClear()">Clear All</button>
     </div>
+  </div>
+</div>
+
+<!-- MOBILE MORE MODAL -->
+<div class="overlay" id="m-mob">
+  <div class="modal" style="max-width:360px">
+    <h2 style="font-size:13px">More Actions</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:4px">
+      <button class="mbtn" onclick="closeM('m-mob');openImport()">📥 Import SQL</button>
+      <button class="mbtn" onclick="closeM('m-mob');openLoad()">📂 Load JSON</button>
+      <button class="mbtn" onclick="closeM('m-mob');exportPNG()">🖼 PNG</button>
+      <button class="mbtn" onclick="closeM('m-mob');exportSQL()">💾 SQL</button>
+      <button class="mbtn" onclick="closeM('m-mob');exportJSON()">{} JSON</button>
+      <button class="mbtn" onclick="closeM('m-mob');shareURL()">🔗 Share</button>
+      <button class="mbtn" onclick="closeM('m-mob');fitAll()">⊞ Fit All</button>
+      <button class="mbtn" onclick="closeM('m-mob');addSticky()">📝 Note</button>
+      <button class="mbtn" onclick="closeM('m-mob');undo()">↩ Undo</button>
+      <button class="mbtn" onclick="closeM('m-mob');redo()">↪ Redo</button>
+      <button class="mbtn" style="grid-column:1/-1;color:var(--rose);border-color:rgba(212,107,107,.3)" onclick="closeM('m-mob');clearAll()">🗑 Clear Canvas</button>
+    </div>
+    <div class="mbtns"><button class="mbtn pri" onclick="closeM('m-mob')">Close</button></div>
   </div>
 </div>
 
@@ -808,13 +914,38 @@ function startCon(nid,ev){
     if(conSrc!==nid){
       edges.push({id:'e_'+(eCtr++),from:conSrc,to:nid,type:'1m',label:'',col:'#7dd87d'});
       renderEdges();snapshot();
+      toast('✓ Connected!');
     }
     conSrc=null;
     document.querySelectorAll('.node').forEach(n=>n.classList.remove('csrc'));
     connPath.setAttribute('display','none');
+    hideCon();
   } else {
     conSrc=nid;gEl(nid)?.classList.add('csrc');
+    showConBanner(nid);
   }
+}
+function showConBanner(nid){
+  const n=nodes.find(x=>x.id===nid);
+  const bar=document.getElementById('con-bar');
+  const s1=document.getElementById('cb-s1');
+  const sn=document.getElementById('cb-src-name');
+  bar.classList.add('show');
+  s1.classList.add('done');
+  if(sn){sn.textContent=n?n.name:'table';sn.style.display='inline';}
+}
+function hideCon(){
+  document.getElementById('con-bar').classList.remove('show');
+  const s1=document.getElementById('cb-s1');
+  if(s1)s1.classList.remove('done');
+  const sn=document.getElementById('cb-src-name');
+  if(sn){sn.textContent='';sn.style.display='none';}
+}
+function cancelConnect(){
+  conSrc=null;
+  document.querySelectorAll('.node').forEach(n=>n.classList.remove('csrc'));
+  connPath.setAttribute('display','none');
+  hideCon();
 }
 
 // ══════════════════════════════════════════════════════════
@@ -890,18 +1021,22 @@ function resetView(){scale=.7;panX=60;panY=80;applyT();renderEdges();}
 // ══════════════════════════════════════════════════════════
 function setMode(m){
   mode=m;clearSel();
-  ['sel','con','pan'].forEach(x=>document.getElementById('btn-'+x).classList.remove('on'));
-  document.getElementById('btn-'+m).classList.add('on');
+  ['sel','con','pan'].forEach(x=>{
+    document.getElementById('btn-'+x)?.classList.remove('on');
+    document.getElementById('mb-'+x)?.classList.remove('on');
+  });
+  document.getElementById('btn-'+m)?.classList.add('on');
+  document.getElementById('mb-'+m)?.classList.add('on');
   const pill=document.getElementById('mode-pill');
   pill.className='mp-'+m;
   pill.textContent={sel:'SELECT',con:'CONNECT',pan:'PAN'}[m];
-  const cur={sel:'default',con:'crosshair',pan:'grab'}[m];
-  VP.style.cursor=cur||'default';
+  VP.style.cursor={sel:'default',con:'crosshair',pan:'grab'}[m]||'default';
 }
 function clearSel(){
   selN.clear();selE=null;conSrc=null;
   document.querySelectorAll('.node').forEach(n=>n.classList.remove('sel','csrc'));
-  closeEpop();connPath.setAttribute('display','none');updateStats();
+  closeEpop();connPath.setAttribute('display','none');
+  hideCon();updateStats();
 }
 function refreshSel(){
   document.querySelectorAll('.node').forEach(el=>el.classList.toggle('sel',selN.has(el.id.replace('nd_',''))));
@@ -1231,6 +1366,11 @@ function updateStats(){
   document.getElementById('st-t').textContent=nodes.length;
   document.getElementById('st-e').textContent=edges.length;
 }
+
+// ══════════════════════════════════════════════════════════
+//  MOBILE MORE
+// ══════════════════════════════════════════════════════════
+function openMobMore(){document.getElementById('m-mob').classList.add('open');}
 
 window.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;
