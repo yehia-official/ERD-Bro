@@ -272,6 +272,126 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 .node-footer{padding:4px 10px;border-top:1px solid var(--b1);display:flex;gap:4px;justify-content:flex-end;}
 .nf-btn{background:transparent;border:1px solid var(--b2);color:var(--mu);font-size:8px;padding:2px 7px;border-radius:3px;cursor:pointer;font-family:'IBM Plex Mono',monospace;transition:all .12s;}
 .nf-btn:hover{border-color:var(--b3);color:var(--tx);}
+.nf-btn.del:hover{color:var(--rose);border-color:rgba(212,107,107,.4);}
+
+/* ══ CONTEXT MENU ══ */
+#ctx-menu{
+  position:fixed;z-index:800;
+  background:var(--s2);border:1px solid var(--b2);
+  border-radius:8px;padding:4px;min-width:168px;
+  box-shadow:0 8px 32px rgba(0,0,0,.7);
+  display:none;animation:ctxIn .12s ease;
+}
+@keyframes ctxIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+#ctx-menu.open{display:block;}
+.ctx-item{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 10px;font-size:10px;color:var(--mu);
+  border-radius:5px;cursor:pointer;transition:all .1s;
+  font-family:'IBM Plex Mono',monospace;
+}
+.ctx-item:hover{background:var(--s3);color:var(--tx);}
+.ctx-item i{font-size:13px;font-style:normal;width:16px;text-align:center;flex-shrink:0;}
+.ctx-item .ctx-kbd{margin-left:auto;font-size:8px;color:var(--mu2);background:var(--s3);border:1px solid var(--b1);border-radius:2px;padding:0 4px;}
+.ctx-item.danger:hover{background:rgba(212,107,107,.08);color:var(--rose);}
+.ctx-sep{height:1px;background:var(--b1);margin:3px 4px;}
+.ctx-section{font-size:7.5px;color:var(--mu2);padding:5px 10px 2px;letter-spacing:.1em;text-transform:uppercase;}
+
+/* ══ TEMPLATES MODAL ══ */
+.tpl-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));
+  gap:10px;margin-top:10px;
+  max-height:52vh;overflow-y:auto;padding-right:2px;
+  scrollbar-width:thin;scrollbar-color:var(--b2) transparent;
+}
+.tpl-card{
+  background:var(--s1);border:1.5px solid var(--b2);
+  border-radius:10px;padding:14px 14px 12px;cursor:pointer;
+  transition:border-color .13s,transform .13s,box-shadow .13s;
+  position:relative;overflow:hidden;
+}
+.tpl-card:hover{
+  border-color:var(--b3);transform:translateY(-2px);
+  box-shadow:0 10px 32px rgba(0,0,0,.65);
+}
+.tpl-card:hover .tpl-ico{transform:scale(1.12);}
+.tpl-card.selected{
+  border-color:var(--green) !important;
+  box-shadow:0 0 0 2px rgba(125,216,125,.18);
+}
+.tpl-card:active{transform:translateY(0);}
+.tpl-ico{font-size:26px;margin-bottom:9px;display:block;transition:transform .15s;}
+.tpl-name{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--tx);margin-bottom:4px;}
+.tpl-desc{font-size:9px;color:var(--mu);line-height:1.55;margin-bottom:9px;}
+.tpl-meta{display:flex;align-items:center;justify-content:space-between;}
+.tpl-count{font-size:8.5px;color:var(--mu2);}
+.tpl-tag{font-size:7.5px;padding:2px 6px;border-radius:3px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;}
+.tpl-card-accent{
+  position:absolute;top:0;right:0;width:60px;height:60px;
+  border-radius:0 10px 0 60px;opacity:.07;
+  transition:opacity .15s;
+}
+.tpl-card:hover .tpl-card-accent{opacity:.14;}
+
+/* Tables preview inside card */
+.tpl-tables{
+  display:flex;flex-wrap:wrap;gap:3px;margin-top:7px;
+  border-top:1px solid var(--b1);padding-top:7px;
+}
+.tpl-tbl-chip{
+  font-size:7.5px;padding:1px 6px;border-radius:3px;
+  background:var(--s2);border:1px solid var(--b1);
+  color:var(--mu);font-family:'IBM Plex Mono',monospace;
+}
+
+/* Filter tabs */
+.tpl-filters{
+  display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;
+}
+.tpl-filter{
+  background:var(--s1);border:1px solid var(--b2);color:var(--mu);
+  font-family:'IBM Plex Mono',monospace;font-size:8.5px;
+  padding:3px 10px;border-radius:4px;cursor:pointer;transition:all .1s;
+}
+.tpl-filter:hover{border-color:var(--b3);color:var(--tx);}
+.tpl-filter.on{background:rgba(125,216,125,.1);border-color:var(--green);color:var(--green);}
+
+/* Confirm overlay inside template modal */
+#tpl-confirm{
+  position:absolute;inset:0;z-index:10;
+  background:rgba(8,12,8,.92);backdrop-filter:blur(6px);
+  border-radius:12px;display:none;
+  flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;padding:24px;text-align:center;
+}
+#tpl-confirm.show{display:flex;}
+#tpl-confirm .tc-ico{font-size:32px;}
+#tpl-confirm .tc-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--tx);}
+#tpl-confirm .tc-sub{font-size:9.5px;color:var(--mu);line-height:1.6;}
+#tpl-confirm .tc-btns{display:flex;gap:8px;margin-top:4px;}
+
+
+/* ══ EMPTY CANVAS HINT ══ */
+#empty-hint{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  text-align:center;pointer-events:none;
+  transition:opacity .4s;
+}
+#empty-hint.hidden{opacity:0;}
+#empty-hint .eh-icon{font-size:36px;margin-bottom:12px;opacity:.12;}
+#empty-hint .eh-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--mu);margin-bottom:5px;}
+#empty-hint .eh-sub{font-size:9.5px;color:var(--mu2);line-height:1.8;}
+#empty-hint .eh-actions{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:12px;}
+#empty-hint .eh-kbd{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--s2);border:1px solid var(--b2);border-radius:5px;
+  padding:4px 12px;font-size:9px;color:var(--mu);
+}
+#empty-hint kbd{
+  background:var(--s3);border:1px solid var(--b1);border-radius:3px;
+  padding:1px 5px;font-size:8px;font-family:'IBM Plex Mono',monospace;color:var(--tx);
+}
 
 /* ══ STICKY ══ */
 .sticky{position:absolute;background:#252510;border:1px solid #454520;border-radius:8px;min-width:140px;min-height:70px;padding:8px 10px;font-size:10px;color:#d4d47d;cursor:move;box-shadow:0 4px 16px rgba(0,0,0,.5);resize:both;overflow:auto;}
@@ -396,16 +516,20 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 
   <!-- ADD -->
   <div class="tb-grp" id="tb-add">
-    <button class="btn" onclick="openAdd()"    title="Add table">
+    <button class="btn" onclick="openAdd()"       title="Add table (T)">
       <i>⊞</i><span class="bl">Table</span>
     </button>
-    <button class="btn" onclick="addSticky()"  title="Sticky note"><i>📝</i></button>
+    <button class="btn" onclick="openTemplates()" title="Templates">
+      <i>📋</i><span class="bl">Templates</span>
+    </button>
+    <button class="btn" onclick="addSticky()"     title="Sticky note"><i>📝</i></button>
   </div>
 
   <!-- HISTORY -->
   <div class="tb-grp" id="tb-hist">
     <button class="btn" onclick="undo()" title="Undo (Ctrl+Z)"><i>↩</i></button>
     <button class="btn" onclick="redo()" title="Redo (Ctrl+Y)"><i>↪</i></button>
+    <button class="btn" onclick="autoLayout()" title="Auto-layout (L)"><i>⬡</i><span class="bl">Layout</span></button>
   </div>
 
   <!-- IMPORT -->
@@ -500,11 +624,16 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
   <h3 style="margin-bottom:5px">Shortcuts</h3>
   <div class="hint"><span class="hkey">S</span>Select</div>
   <div class="hint"><span class="hkey">C</span>Connect</div>
+  <div class="hint"><span class="hkey">T</span>Add Table</div>
+  <div class="hint"><span class="hkey">L</span>Auto-layout</div>
+  <div class="hint"><span class="hkey">F</span>Fit all</div>
   <div class="hint"><span class="hkey">Space</span>Pan toggle</div>
   <div class="hint"><span class="hkey">Ctrl+Z</span>Undo</div>
   <div class="hint"><span class="hkey">Ctrl+F</span>Search</div>
-  <div class="hint"><span class="hkey">Del</span>Delete edge</div>
+  <div class="hint"><span class="hkey">Ctrl+D</span>Duplicate</div>
+  <div class="hint"><span class="hkey">Del</span>Delete</div>
   <div class="hint"><span class="hkey">Esc</span>Cancel</div>
+  <div class="hint"><span class="hkey">Dbl-click</span>Add here</div>
 </div>
 
 <!-- MINIMAP -->
@@ -587,11 +716,18 @@ CREATE TABLE posts (
 
 <!-- EXPORT SQL MODAL -->
 <div class="overlay" id="m-exsql">
-  <div class="modal" style="max-width:580px;width:90vw">
+  <div class="modal" style="max-width:600px;width:92vw">
     <h2>Generated SQL</h2>
+    <div style="display:flex;gap:6px;margin-bottom:8px;align-items:center">
+      <span style="font-size:9.5px;color:var(--mu)">Dialect:</span>
+      <button class="tpl-filter on" id="dbt-pg"   onclick="setDialect('postgres')">PostgreSQL</button>
+      <button class="tpl-filter"    id="dbt-mysql" onclick="setDialect('mysql')">MySQL</button>
+      <button class="tpl-filter"    id="dbt-sqlite"onclick="setDialect('sqlite')">SQLite</button>
+    </div>
     <textarea id="sql-out" style="height:320px;font-size:9.5px;resize:none" readonly></textarea>
     <div class="mbtns">
       <button class="mbtn" onclick="closeM('m-exsql')">Close</button>
+      <button class="mbtn" onclick="downloadSQL()">Download .sql</button>
       <button class="mbtn pri" onclick="copySQL()">Copy SQL</button>
     </div>
   </div>
@@ -642,6 +778,64 @@ CREATE TABLE posts (
     <div class="mbtns"><button class="mbtn pri" onclick="closeM('m-mob')">Close</button></div>
   </div>
 </div>
+
+<!-- TEMPLATES MODAL -->
+<div class="overlay" id="m-tpl">
+  <div class="modal" style="max-width:760px;width:96vw;position:relative">
+    <h2 style="margin-bottom:8px">📋 Templates</h2>
+    <p style="font-size:9.5px;color:var(--mu);margin-bottom:10px">Start from a battle-tested schema — tables + relations added in one click.</p>
+
+    <!-- Filter tabs -->
+    <div class="tpl-filters" id="tpl-filters">
+      <button class="tpl-filter on" onclick="filterTpl('all')">All</button>
+      <button class="tpl-filter" onclick="filterTpl('backend')">Backend</button>
+      <button class="tpl-filter" onclick="filterTpl('ecommerce')">E-Commerce</button>
+      <button class="tpl-filter" onclick="filterTpl('social')">Social</button>
+      <button class="tpl-filter" onclick="filterTpl('erp')">ERP</button>
+    </div>
+
+    <div class="tpl-grid" id="tpl-grid"></div>
+
+    <div class="mbtns">
+      <span style="font-size:8.5px;color:var(--mu);margin-right:auto">💡 Double-click any template to load it instantly</span>
+      <button class="mbtn" onclick="closeM('m-tpl')">Close</button>
+    </div>
+
+    <!-- Confirm overlay (shown when canvas not empty) -->
+    <div id="tpl-confirm">
+      <div class="tc-ico" id="tc-ico"></div>
+      <div class="tc-title" id="tc-title"></div>
+      <div class="tc-sub">Canvas already has tables.<br>Do you want to <b style="color:var(--tx)">merge</b> this template with existing work,<br>or <b style="color:var(--rose)">replace</b> everything?</div>
+      <div class="tc-btns">
+        <button class="mbtn" onclick="hideTplConfirm()">Cancel</button>
+        <button class="mbtn" onclick="doApplyTemplate('merge')" style="border-color:var(--green);color:var(--green)">Merge</button>
+        <button class="mbtn" onclick="doApplyTemplate('replace')" style="border-color:var(--rose);color:var(--rose)">Replace</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONTEXT MENU -->
+<div id="ctx-menu"></div>
+
+<!-- EMPTY CANVAS HINT -->
+<script>
+// inject hint into world after DOM loads
+window.addEventListener('DOMContentLoaded',()=>{
+  const hint=document.createElement('div');
+  hint.id='empty-hint';
+  hint.innerHTML=`
+    <div class="eh-icon">⬡</div>
+    <div class="eh-title">Canvas is empty</div>
+    <div class="eh-sub">Double-click anywhere to add a table<br>or start with a template</div>
+    <div class="eh-actions">
+      <div class="eh-kbd"><kbd>Double-click</kbd> Add table here</div>
+      <div class="eh-kbd"><kbd>T</kbd> Quick add table</div>
+      <div class="eh-kbd"><kbd>Right-click</kbd> Context menu</div>
+    </div>`;
+  document.getElementById('world').appendChild(hint);
+});
+</script>
 
 <script>
 // ══════════════════════════════════════════════════════════
@@ -844,12 +1038,12 @@ function buildNode(n){
     </div>
     <div class="node-fields">${fh}</div>
     <div class="node-footer">
-      <button class="nf-btn" onclick="toggleHL('${n.id}',event)">◈ highlight</button>
+      <button class="nf-btn" onclick="toggleHL('${n.id}',event)">◈</button>
       <button class="nf-btn" onclick="openEdit('${n.id}',event)">✎ edit</button>
+      <button class="nf-btn del" onclick="if(confirm('Delete ${n.name}?'))deleteNode('${n.id}')">🗑</button>
     </div>`;
   world.appendChild(div);
-
-  div.querySelector('.node-head').addEventListener('mousedown',e=>{
+  setupNodeDblClick(div,n.id);.addEventListener('mousedown',e=>{
     if(mode==='con'){startCon(n.id,e);return;}
     e.stopPropagation();
     dragN=n.id;
@@ -1278,10 +1472,15 @@ function confirmAdd(){
   const badge=document.getElementById('a-badge').value;
   const id=name.toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_]/g,'');
   if(nodes.find(n=>n.id===id))return alert('Table already exists!');
-  const newN={id,name,ico:ICO[badge]||'📄',badge,x:(-panX/scale)+Math.random()*200+60,y:(-panY/scale)+Math.random()*100+60,fields:getFields()};
+  // use pending position (from dblclick) or viewport center
+  const px=_pendingX!==null?_pendingX:(-panX/scale)+Math.random()*200+60;
+  const py=_pendingY!==null?_pendingY:(-panY/scale)+Math.random()*100+60;
+  _pendingX=null;_pendingY=null;
+  const newN={id,name,ico:ICO[badge]||'📄',badge,x:px,y:py,fields:getFields()};
   nodes.push(newN);nodePos[id]={x:newN.x,y:newN.y};nCtr++;
   buildNode(newN);renderEdges();snapshot();closeM('m-add');
   document.getElementById('st-t').textContent=nodes.length;
+  updateEmptyHint();
 }
 function confirmEdit(id){
   const n=nodes.find(x=>x.id===id);if(!n)return;
@@ -1366,30 +1565,76 @@ function parseSQL(){
 // ══════════════════════════════════════════════════════════
 //  EXPORT
 // ══════════════════════════════════════════════════════════
-function exportSQL(){
-  let sql='-- ERDCraft Generated Schema\n-- PostgreSQL\n\n';
+//  EXPORT SQL — multi-dialect
+// ══════════════════════════════════════════════════════════
+let _sqlDialect='postgres';
+function setDialect(d){
+  _sqlDialect=d;
+  document.querySelectorAll('[id^="dbt-"]').forEach(b=>b.classList.remove('on'));
+  document.getElementById('dbt-'+{postgres:'pg',mysql:'mysql',sqlite:'sqlite'}[d])?.classList.add('on');
+  exportSQL(true);
+}
+
+function buildSQL(dialect){
+  const DT={
+    postgres:{serial:'SERIAL',text:'TEXT',now:'DEFAULT NOW()',uuid:'UUID'},
+    mysql:   {serial:'INT AUTO_INCREMENT',text:'TEXT',now:"DEFAULT CURRENT_TIMESTAMP",uuid:'CHAR(36)'},
+    sqlite:  {serial:'INTEGER',text:'TEXT',now:'DEFAULT CURRENT_TIMESTAMP',uuid:'TEXT'},
+  }[dialect]||{serial:'SERIAL',text:'TEXT',now:'DEFAULT NOW()',uuid:'UUID'};
+
+  const dialectLabel={postgres:'PostgreSQL',mysql:'MySQL 8',sqlite:'SQLite 3'}[dialect]||dialect;
+  let sql=`-- ERDCraft Generated Schema\n-- Dialect: ${dialectLabel}\n-- Generated: ${new Date().toLocaleString()}\n\n`;
+
+  if(dialect==='mysql') sql+='SET FOREIGN_KEY_CHECKS=0;\n\n';
+
   nodes.forEach(n=>{
-    sql+=`CREATE TABLE ${n.name} (\n`;
+    sql+=`-- ${n.name}\nCREATE TABLE ${dialect==='mysql'?'`'+n.name+'`':n.name} (\n`;
     const lines=[];
     n.fields.forEach(f=>{
-      if(!f.n||f.n.toLowerCase().includes('composite')||f.n.toLowerCase().includes('unique'))return;
-      let def=`  ${f.n} ${f.t.toUpperCase()}`;
-      if(f.k==='PK')def+=' NOT NULL';
-      if(f.k==='UK')def+=' UNIQUE';
+      if(!f.n||f.n.toLowerCase().includes('composite'))return;
+      let typ=f.t.toUpperCase();
+      // type normalization
+      if(typ==='SERIAL'&&dialect!=='postgres')typ=DT.serial;
+      if(typ==='UUID'&&dialect==='sqlite')typ=DT.uuid;
+      const col=dialect==='mysql'?'`'+f.n+'`':f.n;
+      let def=`  ${col} ${typ}`;
+      if(f.k==='PK'){
+        if(dialect==='sqlite'&&/INT/i.test(typ)) def+=' PRIMARY KEY';
+        else def+=' NOT NULL';
+      }
+      if(f.k==='UK') def+=' UNIQUE';
       lines.push(def);
     });
-    const pks=n.fields.filter(f=>f.k==='PK'&&!f.n.toLowerCase().includes('composite'));
-    if(pks.length)lines.push(`  PRIMARY KEY (${pks.map(f=>f.n).join(', ')})`);
+    const pks=n.fields.filter(f=>f.k==='PK'&&f.n&&!f.n.toLowerCase().includes('composite'));
+    // SQLite INTEGER PRIMARY KEY is auto-added inline above
+    if(pks.length&&!(dialect==='sqlite'&&pks.length===1&&/INT/i.test(pks[0].t))){
+      const pkcols=pks.map(f=>dialect==='mysql'?'`'+f.n+'`':f.n).join(', ');
+      lines.push(`  PRIMARY KEY (${pkcols})`);
+    }
     sql+=lines.join(',\n')+'\n);\n';
     n.fields.filter(f=>f.k==='IDX'&&f.n&&!f.n.includes(' ')).forEach(f=>{
-      sql+=`CREATE INDEX idx_${n.name}_${f.n} ON ${n.name}(${f.n});\n`;
+      const col=dialect==='mysql'?'`'+f.n+'`':f.n;
+      sql+=`CREATE INDEX idx_${n.name}_${f.n} ON ${dialect==='mysql'?'`'+n.name+'`':n.name}(${col});\n`;
     });
     sql+='\n';
   });
+
+  if(dialect==='mysql') sql+='\nSET FOREIGN_KEY_CHECKS=1;\n';
+  return sql;
+}
+
+function exportSQL(regen=false){
+  const sql=buildSQL(_sqlDialect);
   document.getElementById('sql-out').value=sql;
-  document.getElementById('m-exsql').classList.add('open');
+  if(!regen) document.getElementById('m-exsql').classList.add('open');
 }
 function copySQL(){navigator.clipboard.writeText(document.getElementById('sql-out').value);toast('✓ SQL copied!');}
+function downloadSQL(){
+  const blob=new Blob([document.getElementById('sql-out').value],{type:'text/sql'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`erd-schema-${_sqlDialect}.sql`;a.click();
+  toast('✓ SQL downloaded!');
+}
 function exportJSON(){
   const blob=new Blob([JSON.stringify(getExportData(),null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
@@ -1478,16 +1723,483 @@ function updateStats(){
 // ══════════════════════════════════════════════════════════
 function openMobMore(){document.getElementById('m-mob').classList.add('open');}
 
+// ══════════════════════════════════════════════════════════
+//  TEMPLATES
+// ══════════════════════════════════════════════════════════
+const TEMPLATES=[
+  {
+    id:'ecommerce',name:'E-Commerce',ico:'🛍️',
+    desc:'Full online store schema with products, orders, payments & reviews.',
+    tag:'E-Commerce',tagCol:'#5dcfb8',
+    tables:[
+      {id:'users',     name:'users',     badge:'crm',     fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'',n:'email',t:'VARCHAR(255)'},{k:'',n:'name',t:'VARCHAR(100)'},{k:'',n:'password_hash',t:'TEXT'},{k:'',n:'created_at',t:'TIMESTAMPTZ'}]},
+      {id:'products',  name:'products',  badge:'content', fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'category_id',t:'INTEGER'},{k:'',n:'name',t:'VARCHAR(255)'},{k:'',n:'price',t:'DECIMAL(10,2)'},{k:'',n:'stock',t:'INTEGER'},{k:'',n:'slug',t:'VARCHAR(255)'}]},
+      {id:'categories',name:'categories',badge:'content', fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'parent_id',t:'INTEGER'},{k:'',n:'name',t:'VARCHAR(100)'},{k:'',n:'slug',t:'VARCHAR(100)'}]},
+      {id:'orders',    name:'orders',    badge:'crm',     fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'user_id',t:'INTEGER'},{k:'',n:'status',t:'VARCHAR(30)'},{k:'',n:'total',t:'DECIMAL(12,2)'},{k:'',n:'created_at',t:'TIMESTAMPTZ'}]},
+      {id:'order_items',name:'order_items',badge:'junction',fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'order_id',t:'INTEGER'},{k:'FK',n:'product_id',t:'INTEGER'},{k:'',n:'qty',t:'INTEGER'},{k:'',n:'unit_price',t:'DECIMAL(10,2)'}]},
+      {id:'payments',  name:'payments',  badge:'system',  fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'order_id',t:'INTEGER'},{k:'',n:'method',t:'VARCHAR(30)'},{k:'',n:'amount',t:'DECIMAL(12,2)'},{k:'',n:'paid_at',t:'TIMESTAMPTZ'}]},
+      {id:'reviews',   name:'reviews',   badge:'content', fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'user_id',t:'INTEGER'},{k:'FK',n:'product_id',t:'INTEGER'},{k:'',n:'rating',t:'SMALLINT'},{k:'',n:'body',t:'TEXT'}]},
+    ],
+    edges:[
+      {from:'categories',to:'products',type:'1m'},{from:'users',to:'orders',type:'1m'},
+      {from:'orders',to:'order_items',type:'1m'},{from:'products',to:'order_items',type:'1m'},
+      {from:'orders',to:'payments',type:'1m'},{from:'users',to:'reviews',type:'1m'},
+      {from:'products',to:'reviews',type:'1m'},
+    ]
+  },
+  {
+    id:'blog',name:'Blog / CMS',ico:'✍️',
+    desc:'Blog platform with posts, authors, tags, comments & media.',
+    tag:'CMS',tagCol:'#7dd87d',
+    tables:[
+      {id:'authors',  name:'authors',   badge:'crm',     fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'',n:'name',t:'VARCHAR(100)'},{k:'UK',n:'email',t:'VARCHAR(255)'},{k:'',n:'bio',t:'TEXT'},{k:'',n:'avatar_url',t:'TEXT'}]},
+      {id:'posts',    name:'posts',     badge:'content', fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'author_id',t:'INTEGER'},{k:'',n:'title',t:'VARCHAR(255)'},{k:'UK',n:'slug',t:'VARCHAR(255)'},{k:'',n:'body',t:'TEXT'},{k:'',n:'published_at',t:'TIMESTAMPTZ'}]},
+      {id:'tags',     name:'tags',      badge:'content', fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'',n:'name',t:'VARCHAR(50)'},{k:'UK',n:'slug',t:'VARCHAR(50)'}]},
+      {id:'post_tags',name:'post_tags', badge:'junction',fields:[{k:'FK',n:'post_id',t:'INTEGER'},{k:'FK',n:'tag_id',t:'INTEGER'}]},
+      {id:'comments', name:'comments',  badge:'crm',     fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'post_id',t:'INTEGER'},{k:'FK',n:'parent_id',t:'INTEGER'},{k:'',n:'author_name',t:'VARCHAR(100)'},{k:'',n:'body',t:'TEXT'}]},
+      {id:'media',    name:'media',     badge:'system',  fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'post_id',t:'INTEGER'},{k:'',n:'url',t:'TEXT'},{k:'',n:'type',t:'VARCHAR(20)'},{k:'',n:'size',t:'INTEGER'}]},
+    ],
+    edges:[
+      {from:'authors',to:'posts',type:'1m'},{from:'posts',to:'post_tags',type:'1m'},
+      {from:'tags',to:'post_tags',type:'1m'},{from:'posts',to:'comments',type:'1m'},
+      {from:'posts',to:'media',type:'1m'},
+    ]
+  },
+  {
+    id:'saas',name:'SaaS App',ico:'🚀',
+    desc:'Multi-tenant SaaS with workspaces, billing, roles & audit log.',
+    tag:'SaaS',tagCol:'#9b7dd4',
+    tables:[
+      {id:'users',       name:'users',       badge:'crm',     fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'UK',n:'email',t:'VARCHAR(255)'},{k:'',n:'name',t:'VARCHAR(100)'},{k:'',n:'avatar_url',t:'TEXT'},{k:'',n:'created_at',t:'TIMESTAMPTZ'}]},
+      {id:'workspaces',  name:'workspaces',  badge:'system',  fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'owner_id',t:'INTEGER'},{k:'',n:'name',t:'VARCHAR(100)'},{k:'UK',n:'slug',t:'VARCHAR(100)'}]},
+      {id:'memberships', name:'memberships', badge:'junction',fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'user_id',t:'INTEGER'},{k:'FK',n:'workspace_id',t:'INTEGER'},{k:'',n:'role',t:'VARCHAR(20)'},{k:'',n:'joined_at',t:'TIMESTAMPTZ'}]},
+      {id:'plans',       name:'plans',       badge:'system',  fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'',n:'name',t:'VARCHAR(50)'},{k:'',n:'price_monthly',t:'DECIMAL(8,2)'},{k:'',n:'max_seats',t:'INTEGER'},{k:'',n:'features',t:'JSONB'}]},
+      {id:'subscriptions',name:'subscriptions',badge:'session',fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'workspace_id',t:'INTEGER'},{k:'FK',n:'plan_id',t:'INTEGER'},{k:'',n:'status',t:'VARCHAR(20)'},{k:'',n:'renews_at',t:'TIMESTAMPTZ'}]},
+      {id:'audit_logs',  name:'audit_logs',  badge:'system',  fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'user_id',t:'INTEGER'},{k:'FK',n:'workspace_id',t:'INTEGER'},{k:'',n:'action',t:'VARCHAR(80)'},{k:'',n:'meta',t:'JSONB'},{k:'',n:'created_at',t:'TIMESTAMPTZ'}]},
+    ],
+    edges:[
+      {from:'users',to:'workspaces',type:'1m'},{from:'users',to:'memberships',type:'1m'},
+      {from:'workspaces',to:'memberships',type:'1m'},{from:'workspaces',to:'subscriptions',type:'1m'},
+      {from:'plans',to:'subscriptions',type:'1m'},{from:'users',to:'audit_logs',type:'1m'},
+      {from:'workspaces',to:'audit_logs',type:'1m'},
+    ]
+  },
+  {
+    id:'social',name:'Social Network',ico:'💬',
+    desc:'Social platform with users, posts, likes, follows & notifications.',
+    tag:'Social',tagCol:'#5da8d4',
+    tables:[
+      {id:'users',       name:'users',        badge:'crm',     fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'UK',n:'username',t:'VARCHAR(50)'},{k:'UK',n:'email',t:'VARCHAR(255)'},{k:'',n:'bio',t:'TEXT'},{k:'',n:'avatar_url',t:'TEXT'}]},
+      {id:'posts',       name:'posts',        badge:'content', fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'user_id',t:'INTEGER'},{k:'',n:'body',t:'TEXT'},{k:'',n:'media_url',t:'TEXT'},{k:'',n:'created_at',t:'TIMESTAMPTZ'}]},
+      {id:'follows',     name:'follows',      badge:'junction',fields:[{k:'FK',n:'follower_id',t:'INTEGER'},{k:'FK',n:'followee_id',t:'INTEGER'},{k:'',n:'created_at',t:'TIMESTAMPTZ'}]},
+      {id:'likes',       name:'likes',        badge:'junction',fields:[{k:'FK',n:'user_id',t:'INTEGER'},{k:'FK',n:'post_id',t:'INTEGER'},{k:'',n:'created_at',t:'TIMESTAMPTZ'}]},
+      {id:'comments',    name:'comments',     badge:'content', fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'user_id',t:'INTEGER'},{k:'FK',n:'post_id',t:'INTEGER'},{k:'',n:'body',t:'TEXT'},{k:'',n:'created_at',t:'TIMESTAMPTZ'}]},
+      {id:'notifications',name:'notifications',badge:'session',fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'user_id',t:'INTEGER'},{k:'',n:'type',t:'VARCHAR(40)'},{k:'',n:'payload',t:'JSONB'},{k:'',n:'read_at',t:'TIMESTAMPTZ'}]},
+    ],
+    edges:[
+      {from:'users',to:'posts',type:'1m'},{from:'users',to:'follows',type:'1m'},
+      {from:'users',to:'likes',type:'1m'},{from:'posts',to:'likes',type:'1m'},
+      {from:'users',to:'comments',type:'1m'},{from:'posts',to:'comments',type:'1m'},
+      {from:'users',to:'notifications',type:'1m'},
+    ]
+  },
+  {
+    id:'auth',name:'Auth & Sessions',ico:'🔐',
+    desc:'Authentication system with JWT sessions, OAuth, roles & permissions.',
+    tag:'Auth',tagCol:'#d4b84a',
+    tables:[
+      {id:'users',      name:'users',       badge:'crm',    fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'UK',n:'email',t:'VARCHAR(255)'},{k:'',n:'password_hash',t:'TEXT'},{k:'',n:'email_verified_at',t:'TIMESTAMPTZ'},{k:'',n:'created_at',t:'TIMESTAMPTZ'}]},
+      {id:'sessions',   name:'sessions',    badge:'session',fields:[{k:'PK',n:'id',t:'UUID'},{k:'FK',n:'user_id',t:'INTEGER'},{k:'',n:'token_hash',t:'TEXT'},{k:'',n:'ip',t:'INET'},{k:'',n:'expires_at',t:'TIMESTAMPTZ'}]},
+      {id:'oauth_accounts',name:'oauth_accounts',badge:'session',fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'user_id',t:'INTEGER'},{k:'',n:'provider',t:'VARCHAR(30)'},{k:'',n:'provider_uid',t:'VARCHAR(100)'},{k:'',n:'access_token',t:'TEXT'}]},
+      {id:'roles',      name:'roles',       badge:'system', fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'UK',n:'name',t:'VARCHAR(50)'},{k:'',n:'description',t:'TEXT'}]},
+      {id:'user_roles', name:'user_roles',  badge:'junction',fields:[{k:'FK',n:'user_id',t:'INTEGER'},{k:'FK',n:'role_id',t:'INTEGER'}]},
+      {id:'permissions',name:'permissions', badge:'system', fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'role_id',t:'INTEGER'},{k:'',n:'resource',t:'VARCHAR(80)'},{k:'',n:'action',t:'VARCHAR(30)'}]},
+    ],
+    edges:[
+      {from:'users',to:'sessions',type:'1m'},{from:'users',to:'oauth_accounts',type:'1m'},
+      {from:'users',to:'user_roles',type:'1m'},{from:'roles',to:'user_roles',type:'1m'},
+      {from:'roles',to:'permissions',type:'1m'},
+    ]
+  },
+  {
+    id:'inventory',name:'Inventory / ERP',ico:'📦',
+    desc:'Warehouse management with products, suppliers, stock & purchase orders.',
+    tag:'ERP',tagCol:'#d46b6b',
+    tables:[
+      {id:'products',   name:'products',   badge:'content', fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'',n:'sku',t:'VARCHAR(60)'},{k:'',n:'name',t:'VARCHAR(255)'},{k:'',n:'unit',t:'VARCHAR(20)'},{k:'',n:'reorder_point',t:'INTEGER'}]},
+      {id:'warehouses', name:'warehouses', badge:'system',  fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'',n:'name',t:'VARCHAR(100)'},{k:'',n:'location',t:'TEXT'}]},
+      {id:'stock',      name:'stock',      badge:'junction',fields:[{k:'FK',n:'product_id',t:'INTEGER'},{k:'FK',n:'warehouse_id',t:'INTEGER'},{k:'',n:'qty',t:'INTEGER'},{k:'',n:'updated_at',t:'TIMESTAMPTZ'}]},
+      {id:'suppliers',  name:'suppliers',  badge:'crm',     fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'',n:'name',t:'VARCHAR(100)'},{k:'',n:'email',t:'VARCHAR(255)'},{k:'',n:'phone',t:'VARCHAR(30)'}]},
+      {id:'purchase_orders',name:'purchase_orders',badge:'crm',fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'supplier_id',t:'INTEGER'},{k:'',n:'status',t:'VARCHAR(30)'},{k:'',n:'expected_at',t:'DATE'},{k:'',n:'created_at',t:'TIMESTAMPTZ'}]},
+      {id:'po_items',   name:'po_items',   badge:'junction',fields:[{k:'PK',n:'id',t:'SERIAL'},{k:'FK',n:'po_id',t:'INTEGER'},{k:'FK',n:'product_id',t:'INTEGER'},{k:'',n:'qty',t:'INTEGER'},{k:'',n:'unit_cost',t:'DECIMAL(10,2)'}]},
+    ],
+    edges:[
+      {from:'products',to:'stock',type:'1m'},{from:'warehouses',to:'stock',type:'1m'},
+      {from:'suppliers',to:'purchase_orders',type:'1m'},{from:'purchase_orders',to:'po_items',type:'1m'},
+      {from:'products',to:'po_items',type:'1m'},
+    ]
+  },
+];
+
+// ══════════════════════════════════════════════════════════
+//  TEMPLATES
+// ══════════════════════════════════════════════════════════
+const TEMPLATE_CATS={
+  'ecommerce':'ecommerce','blog':'backend','saas':'backend',
+  'social':'social','auth':'backend','inventory':'erp'
+};
+let _tplFilter='all', _pendingTpl=null;
+
+function filterTpl(cat){
+  _tplFilter=cat;
+  document.querySelectorAll('.tpl-filter').forEach(b=>{
+    b.classList.toggle('on', b.textContent.toLowerCase()===cat||(cat==='all'&&b.textContent==='All'));
+  });
+  renderTplGrid();
+}
+
+function renderTplGrid(){
+  const grid=document.getElementById('tpl-grid');
+  grid.innerHTML='';
+  const shown=TEMPLATES.filter(t=>{
+    if(_tplFilter==='all')return true;
+    return TEMPLATE_CATS[t.id]===_tplFilter;
+  });
+  if(!shown.length){
+    grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:24px;font-size:10px;color:var(--mu)">No templates in this category yet.</div>';
+    return;
+  }
+  shown.forEach(tpl=>{
+    const card=document.createElement('div');
+    card.className='tpl-card';
+    const tc=tpl.tables.length, ec=tpl.edges.length;
+    const chips=tpl.tables.map(t=>`<span class="tpl-tbl-chip">${t.name}</span>`).join('');
+    card.innerHTML=`
+      <div class="tpl-card-accent" style="background:${tpl.tagCol}"></div>
+      <span class="tpl-ico">${tpl.ico}</span>
+      <div class="tpl-name">${tpl.name}</div>
+      <div class="tpl-desc">${tpl.desc}</div>
+      <div class="tpl-meta">
+        <span class="tpl-count">${tc} tables · ${ec} edges</span>
+        <span class="tpl-tag" style="background:${tpl.tagCol}18;color:${tpl.tagCol}">${tpl.tag}</span>
+      </div>
+      <div class="tpl-tables">${chips}</div>`;
+    card.addEventListener('click',()=>selectTemplate(tpl));
+    card.addEventListener('dblclick',()=>selectTemplate(tpl,true));
+    grid.appendChild(card);
+  });
+}
+
+function openTemplates(){
+  _tplFilter='all';
+  document.querySelectorAll('.tpl-filter').forEach((b,i)=>b.classList.toggle('on',i===0));
+  renderTplGrid();
+  hideTplConfirm();
+  document.getElementById('m-tpl').classList.add('open');
+}
+
+function selectTemplate(tpl, force=false){
+  _pendingTpl=tpl;
+  // highlight selected
+  document.querySelectorAll('.tpl-card').forEach(c=>c.classList.remove('selected'));
+  event?.currentTarget?.classList.add('selected');
+  if(nodes.length===0 || force){
+    doApplyTemplate('merge');
+  } else {
+    // show confirm overlay
+    document.getElementById('tc-ico').textContent=tpl.ico;
+    document.getElementById('tc-title').textContent=tpl.name;
+    document.getElementById('tpl-confirm').classList.add('show');
+  }
+}
+
+function hideTplConfirm(){
+  document.getElementById('tpl-confirm').classList.remove('show');
+  _pendingTpl=null;
+}
+
+function doApplyTemplate(mode){
+  const tpl=_pendingTpl;
+  if(!tpl)return;
+  hideTplConfirm();
+  closeM('m-tpl');
+  if(mode==='replace'){
+    nodes=[];edges=[];nodePos={};
+    document.querySelectorAll('.node,.cluster,.sticky').forEach(e=>e.remove());
+  }
+  const startX=(-panX/scale)+80, startY=(-panY/scale)+80;
+  const addedIds={};
+  tpl.tables.forEach((t,i)=>{
+    let finalId=t.id;
+    if(nodes.find(n=>n.id===finalId))finalId=tpl.id+'_'+t.id;
+    const newN={...t,id:finalId,ico:ICO[t.badge]||'📄',x:startX,y:startY};
+    addedIds[t.id]=finalId;
+    nodePos[finalId]={x:newN.x,y:newN.y};
+    nodes.push(newN);nCtr++;
+  });
+  tpl.edges.forEach(e=>{
+    const f=addedIds[e.from]||e.from, t2=addedIds[e.to]||e.to;
+    if(nodes.find(n=>n.id===f)&&nodes.find(n=>n.id===t2))
+      edges.push({id:'e_'+(eCtr++),from:f,to:t2,type:e.type||'1m',label:'',col:ECOL[e.type||'1m']});
+  });
+  renderNodes();renderEdges();snapshot();updateEmptyHint();
+  setTimeout(()=>{autoLayout();toast(`✓ ${tpl.name} loaded!`);},120);
+}
+
+// Legacy alias (keep for mobile more modal etc)
+function applyTemplate(tpl){_pendingTpl=tpl;doApplyTemplate('merge');}
+
+
+// ══════════════════════════════════════════════════════════
+//  AUTO-LAYOUT
+// ══════════════════════════════════════════════════════════
+function autoLayout(){
+  if(!nodes.length)return;
+  // Build adjacency for topological sort (Kahn's algorithm)
+  const inDeg={}, adj={};
+  nodes.forEach(n=>{inDeg[n.id]=0;adj[n.id]=[];});
+  edges.forEach(e=>{
+    if(adj[e.from]&&inDeg[e.to]!==undefined){
+      adj[e.from].push(e.to);
+      inDeg[e.to]++;
+    }
+  });
+  // topological levels
+  const levels=[], visited=new Set();
+  let queue=nodes.map(n=>n.id).filter(id=>inDeg[id]===0);
+  if(!queue.length) queue=[nodes[0].id]; // cycle fallback
+  while(queue.length){
+    levels.push([...queue]);
+    queue.forEach(id=>visited.add(id));
+    const next=[];
+    queue.forEach(id=>{
+      (adj[id]||[]).forEach(tid=>{
+        if(!visited.has(tid)){
+          inDeg[tid]--;
+          if(inDeg[tid]<=0&&!next.includes(tid))next.push(tid);
+        }
+      });
+    });
+    queue=next;
+  }
+  // place nodes not reached by topo sort at the end
+  const missed=nodes.filter(n=>!visited.has(n.id));
+  if(missed.length)levels.push(missed.map(n=>n.id));
+
+  const COL_GAP=280, ROW_GAP=220;
+  const VP_W=VP.clientWidth, VP_H=VP.clientHeight;
+
+  // Center the layout in viewport
+  const totalW=(levels.reduce((mx,l)=>Math.max(mx,l.length),0))*COL_GAP;
+  const totalH=levels.length*ROW_GAP;
+  const startX=(VP_W/2-totalW/2)/scale - panX/scale;
+  const startY=(VP_H/2-totalH/2)/scale - panY/scale + 60/scale;
+
+  // Animate positions
+  const targets={};
+  levels.forEach((lvl,row)=>{
+    const rowW=(lvl.length-1)*COL_GAP;
+    lvl.forEach((id,col)=>{
+      targets[id]={
+        x:startX+(col*COL_GAP)-rowW/2,
+        y:startY+(row*ROW_GAP)
+      };
+    });
+  });
+
+  // Smooth animation
+  const startPos={};
+  nodes.forEach(n=>{startPos[n.id]={...nodePos[n.id]};});
+  const dur=420, start=performance.now();
+  function step(now){
+    const p=Math.min((now-start)/dur,1);
+    const ease=p<.5?2*p*p:(4-2*p)*p-1; // ease-in-out
+    nodes.forEach(n=>{
+      const s=startPos[n.id]||{x:0,y:0}, t=targets[n.id]||s;
+      const nx=s.x+(t.x-s.x)*ease, ny=s.y+(t.y-s.y)*ease;
+      nodePos[n.id]={x:nx,y:ny};
+      const el=gEl(n.id);
+      if(el){el.style.left=nx+'px';el.style.top=ny+'px';}
+    });
+    renderEdges();
+    if(p<1)requestAnimationFrame(step);
+    else{snapshot();setTimeout(fitAll,80);}
+  }
+  requestAnimationFrame(step);
+  toast('⬡ Layout applied');
+}
+
+// ══════════════════════════════════════════════════════════
+//  CONTEXT MENU
+// ══════════════════════════════════════════════════════════
+const ctxMenu=document.getElementById('ctx-menu');
+let ctxTarget=null, ctxCanvasPos={x:0,y:0};
+
+function showCtx(items, x, y){
+  ctxMenu.innerHTML=items.map(item=>{
+    if(item==='sep')return '<div class="ctx-sep"></div>';
+    if(item.section)return `<div class="ctx-section">${item.section}</div>`;
+    return `<div class="ctx-item${item.danger?' danger':''}" onclick="ctxDo('${item.act}')">
+      <i>${item.ico}</i>${item.label}
+      ${item.kbd?`<span class="ctx-kbd">${item.kbd}</span>`:''}
+    </div>`;
+  }).join('');
+  // clamp to viewport
+  const menuW=172, menuH=ctxMenu.scrollHeight||200;
+  ctxMenu.style.left=Math.min(x,window.innerWidth-menuW-8)+'px';
+  ctxMenu.style.top=Math.min(y,window.innerHeight-menuH-8)+'px';
+  ctxMenu.classList.add('open');
+}
+
+function hideCtx(){ctxMenu.classList.remove('open');ctxTarget=null;}
+
+function ctxDo(act){
+  hideCtx();
+  switch(act){
+    case 'add-table':    openAddAt(ctxCanvasPos.x, ctxCanvasPos.y); break;
+    case 'add-note':     addStickyAt(ctxCanvasPos.x, ctxCanvasPos.y); break;
+    case 'templates':    openTemplates(); break;
+    case 'auto-layout':  autoLayout(); break;
+    case 'fit':          fitAll(); break;
+    case 'edit-node':    if(ctxTarget)openEdit(ctxTarget); break;
+    case 'dup-node':     if(ctxTarget)duplicateNode(ctxTarget); break;
+    case 'connect-node': if(ctxTarget){setMode('con');const fakeEv={stopPropagation:()=>{}};startCon(ctxTarget,fakeEv);} break;
+    case 'del-node':     if(ctxTarget)deleteNode(ctxTarget); break;
+    case 'undo':         undo(); break;
+    case 'redo':         redo(); break;
+  }
+}
+
+// Canvas right-click
+VP.addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  const wx=(e.clientX-panX)/scale, wy=(e.clientY-panY)/scale;
+  ctxCanvasPos={x:wx,y:wy};
+  // check if clicking on a node
+  const nodeEl=e.target.closest('.node');
+  if(nodeEl){
+    ctxTarget=nodeEl.id.replace('nd_','');
+    const n=nodes.find(x=>x.id===ctxTarget);
+    showCtx([
+      {section: n?n.name:'Node'},
+      {ico:'✎',label:'Edit',act:'edit-node'},
+      {ico:'⎘',label:'Duplicate',act:'dup-node'},
+      {ico:'⟶',label:'Connect from here',act:'connect-node',kbd:'C'},
+      'sep',
+      {ico:'🗑',label:'Delete table',act:'del-node',danger:true},
+    ],e.clientX,e.clientY);
+  } else {
+    ctxTarget=null;
+    showCtx([
+      {section:'Canvas'},
+      {ico:'⊞',label:'Add Table',act:'add-table',kbd:'T'},
+      {ico:'📝',label:'Add Note',act:'add-note'},
+      {ico:'📋',label:'Templates',act:'templates'},
+      'sep',
+      {ico:'⬡',label:'Auto-layout',act:'auto-layout',kbd:'L'},
+      {ico:'⊞',label:'Fit all',act:'fit',kbd:'F'},
+      'sep',
+      {ico:'↩',label:'Undo',act:'undo',kbd:'⌘Z'},
+      {ico:'↪',label:'Redo',act:'redo',kbd:'⌘Y'},
+    ],e.clientX,e.clientY);
+  }
+});
+document.addEventListener('click',e=>{if(!ctxMenu.contains(e.target))hideCtx();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideCtx();},{capture:true});
+
+// ══════════════════════════════════════════════════════════
+//  UX HELPERS
+// ══════════════════════════════════════════════════════════
+
+// Double-click canvas → Add table at that position
+VP.addEventListener('dblclick',e=>{
+  if(e.target.closest('.node,.sticky,button,input,select,textarea'))return;
+  const wx=(e.clientX-panX)/scale-110, wy=(e.clientY-panY)/scale-40;
+  openAddAt(wx,wy);
+});
+
+// Double-click node → Edit
+function setupNodeDblClick(div,id){
+  div.addEventListener('dblclick',e=>{
+    e.stopPropagation();
+    openEdit(id);
+  });
+}
+
+function openAddAt(wx,wy){
+  _pendingX=wx; _pendingY=wy;
+  openAdd();
+}
+let _pendingX=null,_pendingY=null;
+
+// Override confirmAdd to use pending position if set
+const _origConfirmAdd=window.confirmAdd;
+
+function addStickyAt(wx,wy){
+  const id='stk_'+(sc++);
+  const div=document.createElement('div');div.className='sticky';div.id=id;
+  div.style.left=wx+'px';div.style.top=wy+'px';
+  div.innerHTML=`<div class="sticky-head">📝 Note<button class="sticky-x" onclick="this.closest('.sticky').remove()">✕</button></div><textarea rows="4" placeholder="Notes…"></textarea>`;
+  world.appendChild(div);
+  let sd=false,sx=0,sy=0,ox=0,oy=0;
+  div.querySelector('.sticky-head').addEventListener('mousedown',e=>{
+    if(e.target.classList.contains('sticky-x'))return;
+    sd=true;sx=e.clientX;sy=e.clientY;ox=parseFloat(div.style.left);oy=parseFloat(div.style.top);
+    e.stopPropagation();
+  });
+  window.addEventListener('mousemove',e=>{if(!sd)return;div.style.left=(ox+(e.clientX-sx)/scale)+'px';div.style.top=(oy+(e.clientY-sy)/scale)+'px';});
+  window.addEventListener('mouseup',()=>{sd=false;});
+}
+
+// Delete node + its edges
+function deleteNode(id){
+  edges=edges.filter(e=>e.from!==id&&e.to!==id);
+  nodes=nodes.filter(n=>n.id!==id);
+  delete nodePos[id];
+  gEl(id)?.remove();
+  renderEdges();snapshot();updateStats();updateEmptyHint();
+}
+
+// Duplicate node
+function duplicateNode(id){
+  const n=nodes.find(x=>x.id===id);if(!n)return;
+  const newId=id+'_copy'+(Date.now()%1000);
+  const p=nodePos[id]||{x:0,y:0};
+  const newN={...n,id:newId,name:n.name+'_copy',x:p.x+260,y:p.y+40,
+    fields:n.fields.map(f=>({...f}))};
+  nodes.push(newN);nodePos[newId]={x:newN.x,y:newN.y};nCtr++;
+  buildNode(newN);renderEdges();snapshot();
+  toast('⎘ Duplicated!');
+}
+
+// Empty hint visibility
+function updateEmptyHint(){
+  const hint=document.getElementById('empty-hint');
+  if(!hint)return;
+  hint.classList.toggle('hidden',nodes.length>0);
+}
+
+// ══════════════════════════════════════════════════════════
+//  KEYBOARD SHORTCUTS (extended)
+// ══════════════════════════════════════════════════════════
 window.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;
-  if(e.key==='Escape'){clearSel();clearHL();closeSearch();setMode('sel');}
+  if(e.key==='Escape'){clearSel();clearHL();closeSearch();hideCtx();setMode('sel');}
   if((e.key==='Delete'||e.key==='Backspace')&&selE)delSelEdge();
-  if(e.key===' '){e.preventDefault();setMode(mode==='pan'?'sel':'pan');}
+  if((e.key==='Delete'||e.key==='Backspace')&&selN.size===1&&!selE){
+    const id=[...selN][0];
+    if(confirm(`Delete table "${id}"?`))deleteNode(id);
+  }
+  if(e.key===' '&&!e.ctrlKey){e.preventDefault();setMode(mode==='pan'?'sel':'pan');}
   if(e.key==='c'||e.key==='C')setMode('con');
   if(e.key==='s'||e.key==='S')setMode('sel');
+  if(e.key==='t'||e.key==='T')openAdd();
+  if(e.key==='l'||e.key==='L')autoLayout();
+  if(e.key==='f'||e.key==='F')fitAll();
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();}
   if((e.ctrlKey||e.metaKey)&&(e.key==='y'||(e.shiftKey&&e.key==='Z'))){e.preventDefault();redo();}
   if((e.ctrlKey||e.metaKey)&&e.key==='f'){e.preventDefault();openSearch();}
+  if((e.ctrlKey||e.metaKey)&&e.key==='d'&&selN.size===1){e.preventDefault();duplicateNode([...selN][0]);}
 });
 
 window.addEventListener('resize',()=>{drawGrid();renderMM();});
