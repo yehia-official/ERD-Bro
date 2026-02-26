@@ -69,4 +69,4 @@ Click the **Share** button in the editor toolbar. The entire schema is compresse
 
 ---
 
-Made with ♥ by **Upgrade Lab**
+Made with ♥ by **Yehia Mohammed**
