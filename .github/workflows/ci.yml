@@ -1,0 +1,46 @@
+name: ERD Craft browser regression
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-regression:
+    name: Chromium end-to-end checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install pinned Playwright
+        run: npm install --global playwright@1.66.0
+
+      - name: Expose global Node modules to the test runner
+        run: echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+
+      - name: Install Chromium
+        run: playwright install --with-deps chromium
+
+      - name: Run browser regression
+        run: node --test tests/editor.e2e.test.cjs
+
+      - name: Upload screenshots and browser recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: erd-craft-browser-demo
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 14
