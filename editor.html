@@ -1043,7 +1043,8 @@ function buildNode(n){
       <button class="nf-btn del" onclick="if(confirm('Delete ${n.name}?'))deleteNode('${n.id}')">🗑</button>
     </div>`;
   world.appendChild(div);
-  setupNodeDblClick(div,n.id);.addEventListener('mousedown',e=>{
+  setupNodeDblClick(div,n.id);
+  div.addEventListener('mousedown',e=>{
     if(mode==='con'){startCon(n.id,e);return;}
     e.stopPropagation();
     dragN=n.id;

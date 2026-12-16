@@ -10,7 +10,7 @@
 [![HTML](https://img.shields.io/badge/HTML5-Static%20app-E34F26?logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
 [![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?logo=javascript&logoColor=111111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 
-[Open the editor](https://erd-craft.vercel.app/editor.html) · [Workflow](#-from-schema-to-shareable-diagram) · [Features](#-design-without-fighting-the-canvas) · [Run locally](#-run-locally)
+[Open the editor](https://erd-craft.vercel.app/editor.html) · [Guided demo](#-guided-demo-e-commerce-schema) · [Features](#-design-without-fighting-the-canvas) · [Use cases](docs/use-cases.md) · [Run locally](#-run-locally)
 
 </div>
 
@@ -39,6 +39,22 @@ flowchart LR
     F --> G["Export SQL / PNG / JSON"]
     F --> H["Share schema in a URL"]
 ```
+
+## 🎬 Guided demo: e-commerce schema
+
+Try a realistic four-table example without using production data.
+
+1. Open the [live editor](https://erd-craft.vercel.app/editor.html).
+2. Open **Import SQL** in the toolbar.
+3. Paste the contents of the [e-commerce SQL fixture](examples/ecommerce-schema.sql).
+4. Import the schema and inspect the inferred customer, purchase, and product relationships.
+5. Try SQL, JSON, and PNG export, then create a share URL and open it in a fresh tab.
+
+The example is synthetic and intentionally small. It demonstrates the editor's current SQL import path, not a prescribed production e-commerce data model.
+
+### Real browser screenshots and recording
+
+The [browser regression workflow](https://github.com/yehia-official/ERD-Craft/actions/workflows/ci.yml) runs the editor in Chromium, imports the same example, and saves screenshots plus a WebM recording as the **erd-craft-browser-demo** workflow artifact. Open a successful workflow run and download its artifact to inspect the actual rendered editor — these are browser captures, not mockups.
 
 ## Design without fighting the canvas
 
@@ -124,11 +140,17 @@ For enterprise or regulated environments, treat ERD Craft as a lightweight model
 
 ```text
 ERD-Craft/
-├── index.html        # Landing page
-├── editor.html       # Visual ERD editor
-├── deploy-guide.html # Static deployment guide
-├── 404.html
-└── README.md
+├── index.html
+├── editor.html
+├── deploy-guide.html
+├── examples/
+│   └── ecommerce-schema.sql
+├── docs/
+│   └── use-cases.md
+├── tests/
+│   └── editor.e2e.test.cjs
+└── .github/workflows/
+    └── ci.yml
 ```
 
 ## Technology
@@ -141,6 +163,38 @@ ERD-Craft/
 - **LocalStorage + URL encoding** — local persistence and link-based sharing.
 
 No framework or runtime package installation is required.
+
+## Browser regression tests
+
+ERD Craft has a dependency-light end-to-end browser check for its core workflow. The test serves the static files locally and uses Playwright with Chromium to exercise:
+
+- SQL import and inferred relationships.
+- SQL, JSON, and PNG exports.
+- Share-link restoration in a separate page.
+- Local auto-save across reloads.
+- Undo and redo after creating a table.
+
+Install Playwright and Chromium:
+
+~~~bash
+npm install --global playwright@1.66.0
+playwright install chromium
+~~~
+
+Linux/macOS:
+
+~~~bash
+NODE_PATH="$(npm root -g)" node --test tests/editor.e2e.test.cjs
+~~~
+
+PowerShell:
+
+~~~powershell
+$env:NODE_PATH = npm root -g
+node --test tests/editor.e2e.test.cjs
+~~~
+
+The test writes real Chromium screenshots and a WebM recording into the artifacts directory. GitHub Actions uploads them as the erd-craft-browser-demo artifact. The workflow runs on pushes and pull requests.
 
 ## Contributing
 
