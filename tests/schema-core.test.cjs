@@ -21,6 +21,7 @@ test('imports quoted identifiers, nested types, and foreign keys declared before
   ].join('\n');
 
   const schema = Core.parseSQL(sql);
+  console.log('DEBUG parsed composite schema:', JSON.stringify(schema, null, 2));
   assert.equal(schema.tables.length, 2);
   assert.equal(schema.relations.length, 1);
 
@@ -71,7 +72,7 @@ test('exports mapped relationships as actual foreign-key constraints in each dia
   assert.ok(mysql.includes("FOREIGN KEY (`customer_id`) REFERENCES `customer` (`id`)"));
   assert.ok(sqlite.includes('FOREIGN KEY ("customer_id") REFERENCES "customer" ("id")'));
   assert.ok(postgres.includes('PRIMARY KEY ("id")'));
-  assert.match(postgres, /email TEXT UNIQUE/i);
+  assert.ok(postgres.includes('"email" TEXT UNIQUE'));
 });
 
 test('normalizes unsafe identifiers and preserves imported names as plain data', () => {
