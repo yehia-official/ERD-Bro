@@ -1,0 +1,193 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { test } = require('node:test');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..');
+const ARTIFACTS = path.join(ROOT, 'artifacts');
+const VIDEO_DIR = path.join(ARTIFACTS, 'video');
+const FIXTURE = path.join(ROOT, 'examples', 'ecommerce-schema.sql');
+
+function contentType(filePath) {
+  const ext = path.extname(filePath).toLowerCase();
+  return ({
+    '.html': 'text/html; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.sql': 'text/plain; charset=utf-8',
+  })[ext] || 'application/octet-stream';
+}
+
+function createStaticServer() {
+  return http.createServer((req, res) => {
+    let pathname;
+    try {
+      pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    } catch {
+      res.writeHead(400).end('Bad request');
+      return;
+    }
+
+    if (pathname === '/') pathname = '/index.html';
+
+    const filePath = path.resolve(ROOT, '.' + pathname);
+    if (filePath !== ROOT && !filePath.startsWith(ROOT + path.sep)) {
+      res.writeHead(403).end('Forbidden');
+      return;
+    }
+
+    fs.readFile(filePath, (error, data) => {
+      if (error) {
+        res.writeHead(error.code === 'ENOENT' ? 404 : 500).end('Not found');
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': contentType(filePath),
+        'Cache-Control': 'no-store',
+      });
+      res.end(data);
+    });
+  });
+}
+
+async function waitForStat(page, selector, expected) {
+  await page.waitForFunction(
+    ({ target, value }) => document.querySelector(target)?.textContent.trim() === value,
+    { target: selector, value: String(expected) },
+    { timeout: 10_000 }
+  );
+}
+
+test('editor completes the SQL-to-shareable-diagram workflow', async () => {
+  fs.mkdirSync(VIDEO_DIR, { recursive: true });
+  const sql = fs.readFileSync(FIXTURE, 'utf8');
+  const server = createStaticServer();
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  const baseUrl = 'http://127.0.0.1:' + address.port;
+
+  let browser;
+  let context;
+  let video;
+  const pageErrors = [];
+
+  try {
+    browser = await chromium.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    });
+    context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      recordVideo: {
+        dir: VIDEO_DIR,
+        size: { width: 1440, height: 900 },
+      },
+    });
+
+    const page = await context.newPage();
+    video = page.video();
+    page.on('pageerror', error => pageErrors.push(error.message));
+
+    await page.goto(baseUrl + '/editor.html', { waitUntil: 'domcontentloaded' });
+    await waitForStat(page, '#st-t', 0);
+
+    // Import the checked-in example and verify inferred relationships.
+    await page.locator('#tb-imp button[title="Import SQL"]').click();
+    await page.locator('#sql-in').fill(sql);
+    await page.locator('#m-sql .mbtn.pri').click();
+    await waitForStat(page, '#st-t', 4);
+    await waitForStat(page, '#st-e', 3);
+    await page.waitForTimeout(650);
+
+    await page.screenshot({
+      path: path.join(ARTIFACTS, 'erdcraft-ecommerce-schema.png'),
+      fullPage: false,
+    });
+
+    // SQL export should include the imported table definitions and keys.
+    await page.locator('#tb-exp button[title="SQL"]').click();
+    const generatedSql = await page.locator('#sql-out').inputValue();
+    assert.match(generatedSql, /CREATE TABLE customer/i);
+    assert.match(generatedSql, /CREATE TABLE purchase_item/i);
+    assert.match(generatedSql, /PRIMARY KEY/i);
+    await page.locator('#m-exsql .mbtn').first().click();
+
+    // JSON export should preserve all imported tables and inferred relations.
+    const [jsonDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('#tb-exp button[title="JSON"]').click(),
+    ]);
+    const jsonPath = await jsonDownload.path();
+    assert.ok(jsonPath, 'JSON export should produce a downloadable file');
+    const exported = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+    assert.equal(exported.tables.length, 4);
+    assert.equal(exported.relations.length, 3);
+
+    // PNG export should generate a real PNG file.
+    const [pngDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('#tb-exp button[title="PNG"]').click(),
+    ]);
+    const pngPath = await pngDownload.path();
+    assert.ok(pngPath, 'PNG export should produce a downloadable file');
+    const pngHeader = fs.readFileSync(pngPath).subarray(0, 8);
+    assert.deepEqual(
+      [...pngHeader],
+      [137, 80, 78, 71, 13, 10, 26, 10],
+      'PNG export should have a valid file signature'
+    );
+
+    // A share URL must restore the same schema in a fresh page.
+    await page.locator('#tb-tools button[title="Share URL"]').click();
+    const shareUrl = await page.locator('#share-url').inputValue();
+    assert.match(shareUrl, /[?&]schema=/);
+
+    const sharedPage = await context.newPage();
+    sharedPage.on('pageerror', error => pageErrors.push(error.message));
+    await sharedPage.goto(shareUrl, { waitUntil: 'domcontentloaded' });
+    await waitForStat(sharedPage, '#st-t', 4);
+    await waitForStat(sharedPage, '#st-e', 3);
+    await sharedPage.waitForTimeout(250);
+    await sharedPage.screenshot({
+      path: path.join(ARTIFACTS, 'erdcraft-share-link-restored.png'),
+      fullPage: false,
+    });
+
+    // Local auto-save should restore the working diagram after a reload.
+    await page.waitForTimeout(1_800);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await waitForStat(page, '#st-t', 4);
+    await waitForStat(page, '#st-e', 3);
+
+    // Adding, undoing, and redoing a table should update the diagram state.
+    await page.locator('#tb-add button[title="Add table (T)"]').click();
+    await page.locator('#a-name').fill('audit_log');
+    await page.locator('#m-add-ok').click();
+    await waitForStat(page, '#st-t', 5);
+
+    await page.locator('#tb-hist button[title="Undo (Ctrl+Z)"]').click();
+    await waitForStat(page, '#st-t', 4);
+
+    await page.locator('#tb-hist button[title="Redo (Ctrl+Y)"]').click();
+    await waitForStat(page, '#st-t', 5);
+
+    assert.deepEqual(pageErrors, [], 'the editor should not throw browser runtime errors');
+    console.log('ERD Craft browser regression passed: import, relationships, SQL/JSON/PNG export, sharing, auto-save, undo, and redo.');
+  } finally {
+    if (context) await context.close();
+    if (video) {
+      await video.saveAs(path.join(ARTIFACTS, 'erdcraft-browser-demo.webm'));
+    }
+    if (browser) await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
