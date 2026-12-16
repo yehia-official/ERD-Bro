@@ -3,10 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  serverExternalPackages: ["openai", "pg"],
-  experimental: {
-    typedEnv: true
-  }
+  serverExternalPackages: ["openai"]
 };
 
 export default nextConfig;
