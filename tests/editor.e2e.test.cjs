@@ -304,6 +304,9 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     await waitForStat(workspacePage, '#st-t', 6);
     await waitForStat(workspacePage, '#st-e', 6);
     assert.equal(await workspacePage.locator('#ws-health-score').textContent(), '100');
+    assert.equal(await workspacePage.locator('#ws-code-editor').evaluate(element => element.scrollTop), 0);
+    const firstTableWidth = await workspacePage.locator('.node').first().evaluate(element => element.getBoundingClientRect().width);
+    assert.ok(firstTableWidth >= 125, 'fit-to-screen should use the full workspace canvas width');
     await workspacePage.waitForTimeout(450);
     await workspacePage.screenshot({
       path: path.join(ARTIFACTS, 'erdcraft-workspace-shell.png'),
