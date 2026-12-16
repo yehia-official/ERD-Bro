@@ -13,25 +13,43 @@ import {
   type Edge,
   type EdgeChange,
   type Node,
-  type NodeChange
+  type NodeChange,
+  type NodeProps,
+  Handle,
+  Position
 } from "@xyflow/react";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type TableData = { label: string; fields: string[] };
-type TableNode = Node<TableData, "default">;
+type TableNode = Node<TableData, "table">;
+type RelationshipData = { fromFields: string[]; toFields: string[]; cardinality: string };
+type SchemaEdge = Edge<RelationshipData>;
 type ProjectRole = "owner" | "editor" | "viewer";
 type Collaborator = { id: string; name: string; color: string };
 
 const collaborationUrl = process.env.NEXT_PUBLIC_COLLABORATION_URL || "ws://localhost:1234";
 const starterNodes: TableNode[] = [
-  { id: "users", type: "default", position: { x: 120, y: 120 }, data: { label: "users", fields: ["id · UUID · PK", "email · TEXT · UNIQUE", "created_at · TIMESTAMP"] } },
-  { id: "projects", type: "default", position: { x: 520, y: 120 }, data: { label: "projects", fields: ["id · UUID · PK", "owner_id · UUID · FK", "name · TEXT"] } }
+  { id: "users", type: "table", position: { x: 120, y: 120 }, data: { label: "users", fields: ["id · UUID · PK", "email · TEXT · UNIQUE", "created_at · TIMESTAMP"] } },
+  { id: "projects", type: "table", position: { x: 520, y: 120 }, data: { label: "projects", fields: ["id · UUID · PK", "owner_id · UUID · FK", "name · TEXT"] } }
 ];
-const starterEdges: Edge[] = [
-  { id: "users-projects", source: "users", target: "projects", label: "owns · 1:M", type: "smoothstep", animated: true }
+const starterEdges: SchemaEdge[] = [
+  { id: "users-projects", source: "users", target: "projects", label: "owns · 1:M", type: "smoothstep", animated: true, data: { fromFields: ["id"], toFields: ["owner_id"], cardinality: "1m" } }
 ];
+
+function TableCard({ data }: NodeProps<TableNode>) {
+  return (
+    <div className="schema-table-node">
+      <Handle type="target" position={Position.Left} />
+      <div className="schema-table-title"><span>▦</span>{data.label}</div>
+      <div className="schema-table-fields">
+        {data.fields.map((field, index) => <div key={index}>{field}</div>)}
+      </div>
+      <Handle type="source" position={Position.Right} />
+    </div>
+  );
+}
 
 function readRecord(record: Y.Map<unknown>, id: string): TableNode {
   const fields = String(record.get("fields") || "[]");
@@ -39,20 +57,28 @@ function readRecord(record: Y.Map<unknown>, id: string): TableNode {
   try { parsedFields = JSON.parse(fields) as string[]; } catch { parsedFields = []; }
   return {
     id,
-    type: "default",
+    type: "table",
     position: { x: Number(record.get("x") || 0), y: Number(record.get("y") || 0) },
     data: { label: String(record.get("label") || "table"), fields: parsedFields }
   };
 }
 
-function readEdge(record: Y.Map<unknown>, id: string): Edge {
+function readEdge(record: Y.Map<unknown>, id: string): SchemaEdge {
+  const readArray = (value: unknown): string[] => {
+    try { return JSON.parse(String(value || "[]")) as string[]; } catch { return []; }
+  };
   return {
     id,
     source: String(record.get("source") || ""),
     target: String(record.get("target") || ""),
     label: String(record.get("label") || ""),
     type: "smoothstep",
-    animated: true
+    animated: true,
+    data: {
+      fromFields: readArray(record.get("fromFields")),
+      toFields: readArray(record.get("toFields")),
+      cardinality: String(record.get("cardinality") || "1m")
+    }
   };
 }
 
@@ -65,7 +91,7 @@ function writeFields(record: Y.Map<unknown>, values: Record<string, unknown>) {
   }
 }
 
-function persistGraph(doc: Y.Doc, nodes: TableNode[], edges: Edge[]) {
+function persistGraph(doc: Y.Doc, nodes: TableNode[], edges: SchemaEdge[]) {
   const sharedNodes = doc.getMap<Y.Map<unknown>>("nodes");
   const sharedEdges = doc.getMap<Y.Map<unknown>>("edges");
 
@@ -94,7 +120,14 @@ function persistGraph(doc: Y.Doc, nodes: TableNode[], edges: Edge[]) {
         record = new Y.Map<unknown>();
         sharedEdges.set(edge.id, record);
       }
-      writeFields(record, { source: edge.source, target: edge.target, label: String(edge.label || "") });
+      writeFields(record, {
+        source: edge.source,
+        target: edge.target,
+        label: String(edge.label || ""),
+        fromFields: edge.data?.fromFields || [],
+        toFields: edge.data?.toFields || [],
+        cardinality: edge.data?.cardinality || "1m"
+      });
     }
   }, "erd-craft-react-flow");
 }
@@ -130,12 +163,14 @@ export function CollaborativeEditor({
   const docRef = useRef<Y.Doc | null>(null);
   const providerRef = useRef<HocuspocusProvider | null>(null);
   const [nodes, setNodes] = useState<TableNode[]>([]);
-  const [edges, setEdges] = useState<Edge[]>([]);
+  const [edges, setEdges] = useState<SchemaEdge[]>([]);
   const [connection, setConnection] = useState("connecting");
   const [synced, setSynced] = useState(false);
   const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
   const [prompt, setPrompt] = useState("Design a school learning platform with students, teachers, courses, enrollments, lessons, and lesson progress.");
   const [aiBusy, setAiBusy] = useState(false);
+  const [inviteUrl, setInviteUrl] = useState("");
+  const [inviteBusy, setInviteBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const readOnly = role === "viewer";
 
@@ -207,7 +242,7 @@ export function CollaborativeEditor({
 
   const onEdgesChange = useCallback((changes: EdgeChange[]) => {
     if (readOnly) return;
-    setEdges((current) => applyEdgeChanges(changes, current));
+    setEdges((current) => applyEdgeChanges(changes, current) as SchemaEdge[]);
   }, [readOnly]);
 
   const onConnect = useCallback((connectionValue: Connection) => {
@@ -216,8 +251,9 @@ export function CollaborativeEditor({
       ...connectionValue,
       id: crypto.randomUUID(),
       type: "smoothstep",
-      label: "relationship"
-    }, current));
+      label: "relationship",
+      data: { fromFields: [], toFields: [], cardinality: "1m" }
+    } as SchemaEdge, current) as SchemaEdge[]);
   }, [readOnly]);
 
   function addTable() {
@@ -226,7 +262,7 @@ export function CollaborativeEditor({
     const offset = nodes.length * 35;
     setNodes((current) => [...current, {
       id,
-      type: "default",
+      type: "table",
       position: { x: 170 + offset, y: 360 + offset },
       data: { label: "new_table", fields: ["id · UUID · PK", "created_at · TIMESTAMP"] }
     }]);
@@ -256,25 +292,30 @@ export function CollaborativeEditor({
       const proposal = body.proposal as {
         title: string;
         tables: Array<{ id: string; name: string; x: number; y: number; fields: Array<{ n: string; t: string; k: string }> }>;
-        relationships: Array<{ id: string; from: string; to: string; label: string; type: string }>;
+        relationships: Array<{ id: string; from: string; to: string; label: string; type: string; fromFields: string[]; toFields: string[] }>;
         warnings: string[];
       };
       const proposedNodes: TableNode[] = proposal.tables.map((table) => ({
         id: table.id,
-        type: "default",
+        type: "table",
         position: { x: table.x, y: table.y },
         data: {
           label: table.name,
           fields: table.fields.map((field) => field.n + " · " + field.t + (field.k ? " · " + field.k : ""))
         }
       }));
-      const proposedEdges: Edge[] = proposal.relationships.map((relation) => ({
+      const proposedEdges: SchemaEdge[] = proposal.relationships.map((relation) => ({
         id: relation.id,
         source: relation.from,
         target: relation.to,
         label: relation.label || relation.type,
         type: "smoothstep",
-        animated: true
+        animated: true,
+        data: {
+          fromFields: relation.fromFields,
+          toFields: relation.toFields,
+          cardinality: relation.type
+        }
       }));
 
       if (!window.confirm("Apply the AI proposal '" + proposal.title + "' to the shared project? This replaces the current diagram for everyone connected.")) return;
@@ -288,7 +329,38 @@ export function CollaborativeEditor({
     }
   }
 
-  const nodeTypes = useMemo(() => ({}), []);
+  async function inviteCollaborator() {
+    const email = window.prompt("Email address of the person you want to invite:");
+    if (!email) return;
+    setInviteBusy(true);
+    setInviteUrl("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/projects/" + projectId + "/invites", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + accessToken
+        },
+        body: JSON.stringify({ email, role: "editor" })
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Invitation could not be created.");
+      setInviteUrl(body.invitationUrl as string);
+      try {
+        await navigator.clipboard.writeText(body.invitationUrl as string);
+        setNotice("One-time invite link copied. Send it to " + email + "; no email provider is configured.");
+      } catch {
+        setNotice("Invite link created. Copy it from the link field and send it to " + email + ".");
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Invitation could not be created.");
+    } finally {
+      setInviteBusy(false);
+    }
+  }
+
+  const nodeTypes = useMemo(() => ({ table: TableCard }), []);
   const onlineCount = collaborators.length;
 
   return (
@@ -316,6 +388,7 @@ export function CollaborativeEditor({
         <div className="canvas-toolbar">
           <div><span className="canvas-project-kicker">LIVE PROJECT</span><b>{projectName}</b></div>
           <div className="presence-area">
+            {role === "owner" && <button className="invite-button" onClick={inviteCollaborator} disabled={inviteBusy}>{inviteBusy ? "Creating…" : "＋ Invite"}</button>}
             <span className={"connection-pill " + connection}><i />{synced ? connection : "syncing"}</span>
             <span className="collaborator-count">{onlineCount} online</span>
             <div className="avatar-stack">
@@ -346,6 +419,7 @@ export function CollaborativeEditor({
             <Panel position="top-right"><span className="canvas-hint">{readOnly ? "VIEW ONLY" : "Shared changes sync live"}</span></Panel>
           </ReactFlow>
         </div>
+        {inviteUrl && <div className="workspace-invite-link"><span>Copy-only invite URL</span><input readOnly value={inviteUrl} onFocus={(event) => event.currentTarget.select()} /></div>}
         {notice && <div className="workspace-notice" role="status">{notice}</div>}
         <footer className="canvas-footer"><span>Yjs document sync</span><span>Project access: {role}</span><span>{edges.length} relationships · {nodes.reduce((sum, node) => sum + node.data.fields.length, 0)} fields</span></footer>
       </div>
