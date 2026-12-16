@@ -31,12 +31,34 @@ export const SchemaProposalSchema = z.object({
     context.addIssue({ code: "custom", message: "Table names must be unique." });
   }
 
+  const fieldsByTable = new Map(proposal.tables.map((table) => [
+    table.name.toLowerCase(),
+    new Set(table.fields.map((field) => field.name.toLowerCase()))
+  ]));
+
+  for (const table of proposal.tables) {
+    const fieldNames = table.fields.map((field) => field.name.toLowerCase());
+    if (new Set(fieldNames).size !== fieldNames.length) {
+      context.addIssue({ code: "custom", message: "Field names must be unique within each table." });
+    }
+  }
+
   for (const relationship of proposal.relationships) {
-    if (!tableNames.has(relationship.fromTable.toLowerCase()) || !tableNames.has(relationship.toTable.toLowerCase())) {
+    const sourceName = relationship.fromTable.toLowerCase();
+    const targetName = relationship.toTable.toLowerCase();
+    if (!tableNames.has(sourceName) || !tableNames.has(targetName)) {
       context.addIssue({ code: "custom", message: "Every relationship must reference a proposed table." });
+      continue;
     }
     if (relationship.fromColumns.length !== relationship.toColumns.length) {
       context.addIssue({ code: "custom", message: "Composite relationship columns must have matching lengths." });
+      continue;
+    }
+    const sourceFields = fieldsByTable.get(sourceName)!;
+    const targetFields = fieldsByTable.get(targetName)!;
+    if (relationship.fromColumns.some((field) => !sourceFields.has(field.toLowerCase())) ||
+        relationship.toColumns.some((field) => !targetFields.has(field.toLowerCase()))) {
+      context.addIssue({ code: "custom", message: "Relationship columns must exist on the referenced tables." });
     }
   }
 });
