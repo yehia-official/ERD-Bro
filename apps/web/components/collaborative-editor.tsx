@@ -180,7 +180,12 @@ export function CollaborativeEditor({
       url: collaborationUrl,
       name: "project:" + projectId,
       document: doc,
-      token: accessToken,
+      token: async () => {
+        const { getSupabaseBrowserClient } = await import("@/lib/supabase-browser");
+        const { data } = await getSupabaseBrowserClient().auth.getSession();
+        if (!data.session?.access_token) throw new Error("Your sign-in session has expired.");
+        return data.session.access_token;
+      },
       onStatus: ({ status }) => setConnection(status),
       onSynced: ({ state }) => {
         setSynced(state);
@@ -215,12 +220,14 @@ export function CollaborativeEditor({
       color: "#8b5cf6"
     });
     provider.awareness.on("change", updatePresence);
+    const tokenRefreshTimer = window.setInterval(() => provider.sendToken(), 4 * 60 * 1000);
 
     docRef.current = doc;
     providerRef.current = provider;
     return () => {
       nodeMap.unobserveDeep(refresh);
       edgeMap.unobserveDeep(refresh);
+      window.clearInterval(tokenRefreshTimer);
       provider.awareness.off("change", updatePresence);
       provider.destroy();
       doc.destroy();
