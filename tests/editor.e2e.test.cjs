@@ -113,10 +113,12 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     );
 
     // The first inferred edge maps customer.id to purchase.customer_id.
-    await page.locator('#eg path').first().click({ force: true });
+    await page.locator('#eg path').first().evaluate(element =>
+      element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    );
     await page.waitForSelector('#epop.open');
-    assert.equal(await page.locator('#ep-map-rows select').nth(0).inputValue(), 'id');
-    assert.equal(await page.locator('#ep-map-rows select').nth(1).inputValue(), 'customer_id');
+    assert.equal(await page.locator('#ep-map-rows select').nth(0).evaluate(element => element.value), 'id');
+    assert.equal(await page.locator('#ep-map-rows select').nth(1).evaluate(element => element.value), 'customer_id');
 
     // Recreate the mapping through the editor controls and confirm it is persisted.
     await page.locator('#ep-map-rows .ep-map-remove').click();
