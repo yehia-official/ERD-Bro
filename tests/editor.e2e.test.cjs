@@ -272,8 +272,59 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     await xssPage.locator('#search-input').fill('<img');
     assert.equal(await xssPage.locator('#search-res img, #search-res svg').count(), 0, 'search results must render untrusted text safely');
 
+    // The product workspace exposes real local tools and does not claim live collaboration.
+    const workspacePage = await context.newPage();
+    workspacePage.on('pageerror', error => pageErrors.push(error.message));
+    await workspacePage.goto(baseUrl + '/editor.html', { waitUntil: 'domcontentloaded' });
+    await waitForStat(workspacePage, '#st-t', 0);
+    assert.equal(await workspacePage.locator('#workspace-actions').isVisible(), true);
+    assert.match(await workspacePage.locator('.ws-account-state').textContent(), /No account required/);
+    assert.match(await workspacePage.locator('.ws-brief-card').first().textContent(), /No external AI service is connected/);
+
+    // Apply a small school schema through the visible SQL workspace.
+    const schoolSql = [
+      'CREATE TABLE students (id INTEGER PRIMARY KEY, full_name TEXT NOT NULL, email TEXT UNIQUE);',
+      'CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL);',
+      'CREATE TABLE enrollments (student_id INTEGER REFERENCES students(id), course_id INTEGER REFERENCES courses(id), PRIMARY KEY (student_id, course_id));'
+    ].join('\\n');
+    await workspacePage.locator('#ws-code-editor').fill(schoolSql);
+    await workspacePage.locator('#ws-view-code .ws-primary-btn').click();
+    await waitForStat(workspacePage, '#st-t', 3);
+    await waitForStat(workspacePage, '#st-e', 2);
+    assert.equal(await workspacePage.locator('#ws-health-score').textContent(), '100');
+
+    // Data Explorer generates synthetic rows locally, without altering schema counts.
+    await workspacePage.locator('#ws-tab-explorer').click();
+    await workspacePage.locator('#ws-table-list .ws-table-item').first().click();
+    await workspacePage.locator('#ws-mock-count').selectOption('5');
+    await workspacePage.locator('#ws-view-explorer .ws-mock-toolbar button').click();
+    assert.equal(await workspacePage.locator('#ws-mock-preview tbody tr').count(), 5);
+    assert.match(await workspacePage.locator('#ws-mock-preview').textContent(), /learner001@example.test/);
+    await waitForStat(workspacePage, '#st-t', 3);
+
+    // SQL Output reflects the selected dialect and mapped foreign-key columns.
+    await workspacePage.locator('#ws-tab-migration').click();
+    assert.match(await workspacePage.locator('#ws-ddl-preview').inputValue(), /FOREIGN KEY/);
+    await workspacePage.locator('#ws-dialect').selectOption('mysql');
+    assert.match(await workspacePage.locator('#ws-ddl-preview').inputValue(), /FOREIGN KEY/);
+    assert.ok((await workspacePage.locator('#ws-ddl-preview').inputValue()).includes('students'));
+
+    // Rule-based brief analysis explains its limits and suggests domain entities.
+    await workspacePage.locator('#ws-brief').fill('A school platform for students, courses and teachers');
+    await workspacePage.locator('#workspace-actions .ws-action-primary').click();
+    assert.match(await workspacePage.locator('#ws-assistant-results').textContent(), /students, instructors, courses, enrollments/);
+    assert.match(await workspacePage.locator('#ws-assistant-results').textContent(), /No structural warnings|Primary keys/);
+
+    // Switching workspace tabs must not discard an unfinished SQL draft.
+    const unsavedDraft = 'CREATE TABLE draft_table (id INTEGER PRIMARY KEY);';
+    await workspacePage.locator('#ws-tab-code').click();
+    await workspacePage.locator('#ws-code-editor').fill(unsavedDraft);
+    await workspacePage.locator('#ws-tab-explorer').click();
+    await workspacePage.locator('#ws-tab-code').click();
+    assert.equal(await workspacePage.locator('#ws-code-editor').inputValue(), unsavedDraft);
+
     assert.deepEqual(pageErrors, [], 'the editor should not throw browser runtime errors');
-    console.log('ERD Craft browser regression passed: import, FK-preserving SQL export, JSON/PNG export, sharing, auto-save, undo/redo, and hostile-input rendering.');
+    console.log('ERD Craft browser regression passed: schema engine, workspace tabs, local analysis, mock data, dialect DDL, sharing, exports, and hostile-input rendering.');
   } finally {
     if (context) await context.close();
     if (video) {
