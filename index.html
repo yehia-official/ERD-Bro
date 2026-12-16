@@ -4,7 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ERD Craft — Visual Database Designer</title>
-<meta name="description" content="Design, visualize, and share database schemas instantly. Free, no signup required.">
+<meta name="description" content="Design database schemas visually with ERD Craft. Import supported SQL, map relationships, and export diagrams or schema files — no account required.">
+<meta name="theme-color" content="#080a08">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://erd-craft.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ERD Craft">
+<meta property="og:title" content="ERD Craft — Visual Database Designer">
+<meta property="og:description" content="Design database schemas visually. Import supported SQL, map relationships, and export diagrams or schema files. No account required.">
+<meta property="og:url" content="https://erd-craft.vercel.app/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="ERD Craft — Visual Database Designer">
+<meta name="twitter:description" content="Design database schemas visually. Import supported SQL and export diagrams or schema files.">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
@@ -18,6 +30,12 @@
 }
 
 html{scroll-behavior:smooth;}
+.skip-link{
+  position:fixed;top:-56px;left:16px;z-index:1000;
+  padding:10px 14px;border-radius:6px;background:var(--green);color:#080a08;
+  font:600 12px 'Syne',sans-serif;text-decoration:none;
+}
+.skip-link:focus{top:12px;}
 body{background:var(--bg);color:var(--tx);font-family:'IBM Plex Mono',monospace;overflow-x:hidden;}
 
 /* ── NOISE ── */
@@ -348,12 +366,23 @@ footer{
   .steps{grid-template-columns:1fr;}
   .stats-bar{gap:32px;padding:32px 16px;}
 }
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    scroll-behavior:auto !important;
+    transition-duration:.01ms !important;
+  }
+  .reveal{opacity:1 !important;transform:none !important;}
+}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to content</a>
 
 <!-- NAV -->
-<nav>
+<nav aria-label="Primary navigation">
   <a href="/" class="nav-logo">
     <div class="logo-mark">E</div>
     <span class="logo-name">ERD<span>Craft</span></span>
@@ -361,22 +390,23 @@ footer{
   <div class="nav-links">
     <a href="#features" class="nav-link">Features</a>
     <a href="#how" class="nav-link">How it works</a>
-    <a href="https://github.com" target="_blank" class="nav-link">GitHub</a>
+    <a href="https://github.com/yehia-official/ERD-Craft" target="_blank" rel="noopener noreferrer" class="nav-link">GitHub</a>
     <a href="editor.html" class="nav-cta">Open Editor →</a>
   </div>
 </nav>
 
+<main id="main-content">
 <!-- HERO -->
-<section class="hero">
+<section class="hero" aria-labelledby="hero-title">
   <div class="hero-grid"></div>
   <div class="hero-glow"></div>
 
   <div class="hero-badge">
     <span class="badge-dot"></span>
-    Free · No signup · Open source
+    Free to use · No account · Public source
   </div>
 
-  <h1>Design your <span class="accent">database schema</span> visually</h1>
+  <h1 id="hero-title">Design your <span class="accent">database schema</span> visually</h1>
 
   <p class="hero-sub">
     Build, visualize, and share <strong>Entity Relationship Diagrams</strong> in seconds.
@@ -398,7 +428,7 @@ footer{
       <div class="pb-dot" style="background:#ff5f57"></div>
       <div class="pb-dot" style="background:#febc2e"></div>
       <div class="pb-dot" style="background:#28c840"></div>
-      <div class="preview-url">erdcraft.app/editor</div>
+      <div class="preview-url">erd-craft.vercel.app/editor</div>
     </div>
     <div class="preview-canvas" id="preview-canvas">
       <svg class="svg-line" id="preview-svg"></svg>
@@ -410,7 +440,7 @@ footer{
 <div class="stats-bar">
   <div class="stat-item reveal">
     <span class="count-up" data-target="100">0</span>
-    <div class="stat-label">% Free forever</div>
+    <div class="stat-label">% Free to use</div>
   </div>
   <div class="stat-item reveal reveal-delay-1">
     <span class="count-up" data-target="0">0</span>
@@ -436,7 +466,7 @@ footer{
     <div class="feature reveal">
       <div class="feat-icon">🖱️</div>
       <div class="feat-title">Drag & Drop Editor</div>
-      <div class="feat-desc">Drag tables, draw connections, resize — everything updates in real-time. Snap to grid for precision layout.</div>
+      <div class="feat-desc">Drag tables, draw connections, resize — everything updates in real-time. Arrange tables and relationships on an open canvas.</div>
       <span class="feat-tag">Interactive</span>
     </div>
     <div class="feature reveal reveal-delay-1">
@@ -449,7 +479,7 @@ footer{
       <div class="feat-icon">🔗</div>
       <div class="feat-title">Share via Link</div>
       <div class="feat-desc">Your entire schema is encoded in the URL. Share with teammates — no account, no backend needed.</div>
-      <span class="feat-tag">Collaboration</span>
+      <span class="feat-tag">Sharing</span>
     </div>
     <div class="feature reveal reveal-delay-3">
       <div class="feat-icon">💾</div>
@@ -466,7 +496,7 @@ footer{
     <div class="feature reveal reveal-delay-5">
       <div class="feat-icon">↩️</div>
       <div class="feat-title">Full Undo / Redo</div>
-      <div class="feat-desc">Every action is tracked. Ctrl+Z to undo, Ctrl+Y to redo. Experiment without fear.</div>
+      <div class="feat-desc">Undo or redo supported editing actions with Ctrl+Z and Ctrl+Y.</div>
       <span class="feat-tag">History</span>
     </div>
     <div class="feature reveal">
@@ -519,12 +549,13 @@ footer{
 <div style="max-width:1100px;margin:0 auto;padding:0 20px 80px">
   <div class="cta-section">
     <h2>Ready to design your schema?</h2>
-    <p>Free forever. No signup. Works offline. Your data never leaves your browser.</p>
+    <p>No account or application backend. Your schema stays in this browser until you export it or include it in a share link.</p>
     <a href="editor.html" class="btn-primary" style="font-size:16px;padding:15px 36px">
       ⚡ Open ERD Editor
     </a>
   </div>
 </div>
+</main>
 
 <!-- FOOTER -->
 <footer>
@@ -537,7 +568,7 @@ footer{
   </div>
   <div class="footer-links">
     <a href="editor.html" class="footer-link">Editor</a>
-    <a href="https://github.com" class="footer-link">GitHub</a>
+    <a href="https://github.com/yehia-official/ERD-Craft" target="_blank" rel="noopener noreferrer" class="footer-link">GitHub</a>
     <a href="#features" class="footer-link">Features</a>
   </div>
 </footer>
@@ -671,6 +702,10 @@ window.addEventListener('mousemove', e=>{
 window.addEventListener('DOMContentLoaded',()=>{
   const acc=document.querySelector('h1 .accent');
   if(!acc)return;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    acc.textContent='database schema';
+    return;
+  }
   const words=['database schema','data models','ERD diagrams','SQL schemas'];
   let wi=0, ci=0, deleting=false;
   function typeStep(){
