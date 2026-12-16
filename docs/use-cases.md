@@ -58,6 +58,6 @@ The importer supports common `CREATE TABLE` statements, quoted identifiers, type
 
 It is not a full PostgreSQL/MySQL/SQLite grammar. It does not currently interpret `ALTER TABLE`, migrations, stored procedures, triggers, check expressions, generated-column expressions, or vendor-specific DDL. Defaults and nullability clauses are not currently retained in the field model. Review every import before relying on it.
 
-The SQL exporter includes real `FOREIGN KEY` constraints when a relationship has an explicit field mapping (or a supported unambiguous field-name mapping). A manually drawn line without field mapping is kept as a visual relationship and is not converted into a guessed database constraint.
+The SQL exporter preserves composite `UNIQUE` constraints as grouped constraints. It includes real `FOREIGN KEY` constraints when a relationship has an explicit field mapping (or a supported unambiguous field-name mapping). PostgreSQL and MySQL constraints are emitted after all table definitions, allowing a referenced table to appear later in the source file. A manually drawn line without field mapping is kept as a visual relationship and is not converted into a guessed database constraint.
 
 Share URLs encode the schema itself. Anyone who receives a link can inspect its contents, so share synthetic examples only.
