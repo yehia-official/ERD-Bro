@@ -10,6 +10,7 @@ type UserContext = {
   projectId: string;
   role: ProjectRole;
   accessToken: string;
+  lastVerifiedAt: number;
 };
 
 const required = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "DATABASE_URL"] as const;
@@ -20,7 +21,7 @@ for (const name of required) {
 const supabaseUrl = process.env.SUPABASE_URL!;
 const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY!;
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: process.env.COLLABORATION_DATABASE_URL,
   max: 10,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 5_000
@@ -50,10 +51,14 @@ async function authorize(token: string, projectId: string): Promise<UserContext>
   const role = membership.role as ProjectRole;
   if (!["owner", "editor", "viewer"].includes(role)) throw new Error("Project role is invalid.");
 
-  return { userId: authData.user.id, projectId, role, accessToken: token };
+  return { userId: authData.user.id, projectId, role, accessToken: token, lastVerifiedAt: Date.now() };
 }
 
 async function assertCurrentMembership(context: UserContext, requireWrite: boolean) {
+  if (Date.now() - context.lastVerifiedAt < 5_000) {
+    if (requireWrite && context.role === "viewer") throw new Error("This project is read-only for your account.");
+    return;
+  }
   const supabase = userScopedClient(context.accessToken);
   const { data, error } = await supabase
     .from("project_members")
@@ -64,6 +69,8 @@ async function assertCurrentMembership(context: UserContext, requireWrite: boole
 
   if (error || !data) throw new Error("Project access has been revoked.");
   if (requireWrite && data.role === "viewer") throw new Error("This project is read-only for your account.");
+  context.role = data.role as ProjectRole;
+  context.lastVerifiedAt = Date.now();
 }
 
 const server = new Server({
@@ -71,6 +78,14 @@ const server = new Server({
   address: process.env.COLLABORATION_HOST || "0.0.0.0",
   debounce: 1_000,
   maxDebounce: 5_000,
+  async onConnect({ requestHeaders }) {
+    const origin = requestHeaders.get("origin");
+    const allowedOrigins = (process.env.COLLABORATION_ALLOWED_ORIGINS || "http://localhost:3000")
+      .split(",").map((value) => value.trim()).filter(Boolean);
+    if (!origin || !allowedOrigins.includes(origin)) {
+      throw new Error("Origin is not allowed to connect to ERD Craft collaboration.");
+    }
+  },
   async onAuthenticate({ documentName, token, connection }) {
     const projectId = parseProjectDocumentName(documentName);
     if (!projectId) throw new Error("Invalid collaboration document name.");
@@ -78,6 +93,15 @@ const server = new Server({
     const context = await authorize(token, projectId);
     connection.readOnly = context.role === "viewer";
     return context;
+  },
+  async onTokenSync({ documentName, token, context, connection }) {
+    const projectId = parseProjectDocumentName(documentName);
+    const prior = context as UserContext | undefined;
+    if (!projectId || !prior || prior.projectId !== projectId) throw new Error("Collaboration context is invalid.");
+    const renewed = await authorize(token, projectId);
+    if (renewed.userId !== prior.userId) throw new Error("Collaboration identity changed.");
+    connection.readOnly = renewed.role === "viewer";
+    return renewed;
   },
   async beforeHandleMessage({ context, documentName }) {
     const projectId = parseProjectDocumentName(documentName);
