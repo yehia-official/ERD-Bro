@@ -288,8 +288,11 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     // Apply a small school schema through the visible SQL workspace.
     const schoolSql = [
       'CREATE TABLE students (id INTEGER PRIMARY KEY, full_name TEXT NOT NULL, email TEXT UNIQUE);',
-      'CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL);',
-      'CREATE TABLE enrollments (student_id INTEGER REFERENCES students(id), course_id INTEGER REFERENCES courses(id), PRIMARY KEY (student_id, course_id));'
+      'CREATE TABLE teachers (id INTEGER PRIMARY KEY, full_name TEXT NOT NULL, email TEXT UNIQUE);',
+      'CREATE TABLE courses (id INTEGER PRIMARY KEY, instructor_id INTEGER REFERENCES teachers(id), title TEXT NOT NULL);',
+      'CREATE TABLE lessons (id INTEGER PRIMARY KEY, course_id INTEGER REFERENCES courses(id), title TEXT NOT NULL);',
+      'CREATE TABLE enrollments (student_id INTEGER REFERENCES students(id), course_id INTEGER REFERENCES courses(id), enrolled_at TIMESTAMP, PRIMARY KEY (student_id, course_id));',
+      'CREATE TABLE lesson_progress (student_id INTEGER REFERENCES students(id), lesson_id INTEGER REFERENCES lessons(id), completed_at TIMESTAMP, PRIMARY KEY (student_id, lesson_id));'
     ].join('\n');
     await workspacePage.locator('#ws-code-editor').fill(schoolSql);
     assert.equal(
@@ -297,14 +300,15 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
       schoolSql.split('\n').length,
       'the SQL editor line gutter should track real source lines'
     );
+    await workspacePage.locator('#ws-view-code .ws-primary-btn').click();
+    await waitForStat(workspacePage, '#st-t', 6);
+    await waitForStat(workspacePage, '#st-e', 6);
+    assert.equal(await workspacePage.locator('#ws-health-score').textContent(), '100');
+    await workspacePage.waitForTimeout(450);
     await workspacePage.screenshot({
       path: path.join(ARTIFACTS, 'erdcraft-workspace-shell.png'),
       fullPage: false,
     });
-    await workspacePage.locator('#ws-view-code .ws-primary-btn').click();
-    await waitForStat(workspacePage, '#st-t', 3);
-    await waitForStat(workspacePage, '#st-e', 2);
-    assert.equal(await workspacePage.locator('#ws-health-score').textContent(), '100');
 
     // Data Explorer generates synthetic rows locally, without altering schema counts.
     await workspacePage.locator('#ws-tab-explorer').click();
@@ -313,7 +317,7 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     await workspacePage.locator('#ws-view-explorer .ws-mock-toolbar button').click();
     assert.equal(await workspacePage.locator('#ws-mock-preview tbody tr').count(), 5);
     assert.match(await workspacePage.locator('#ws-mock-preview').textContent(), /learner001@example.test/);
-    await waitForStat(workspacePage, '#st-t', 3);
+    await waitForStat(workspacePage, '#st-t', 6);
 
     // SQL Output reflects the selected dialect and mapped foreign-key columns.
     await workspacePage.locator('#ws-tab-migration').click();
