@@ -6,7 +6,8 @@
     "dev": "next dev --hostname 0.0.0.0",
     "build": "next build",
     "start": "next start --hostname 0.0.0.0",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test lib/*.test.ts"
   },
   "dependencies": {
     "@hocuspocus/provider": "4.7.1",
@@ -14,7 +15,6 @@
     "@xyflow/react": "13.0.3",
     "next": "16.5.2",
     "openai": "7.76.0",
-    "pg": "8.16.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "yjs": "13.6.27",
