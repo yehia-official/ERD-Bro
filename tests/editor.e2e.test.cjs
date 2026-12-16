@@ -77,6 +77,7 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
 
   let browser;
   let context;
+  let workspaceContext;
   let video;
   const pageErrors = [];
 
@@ -273,7 +274,10 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     assert.equal(await xssPage.locator('#search-res img, #search-res svg').count(), 0, 'search results must render untrusted text safely');
 
     // The product workspace exposes real local tools and does not claim live collaboration.
-    const workspacePage = await context.newPage();
+    workspaceContext = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    const workspacePage = await workspaceContext.newPage();
     workspacePage.on('pageerror', error => pageErrors.push(error.message));
     await workspacePage.goto(baseUrl + '/editor.html', { waitUntil: 'domcontentloaded' });
     await waitForStat(workspacePage, '#st-t', 0);
@@ -313,7 +317,7 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     await workspacePage.locator('#ws-brief').fill('A school platform for students, courses and teachers');
     await workspacePage.locator('#workspace-actions .ws-action-primary').click();
     assert.match(await workspacePage.locator('#ws-assistant-results').textContent(), /students, instructors, courses, enrollments/);
-    assert.match(await workspacePage.locator('#ws-assistant-results').textContent(), /No structural warnings|Primary keys/);
+    assert.match(await workspacePage.locator('#ws-assistant-results').textContent(), /Core structure looks consistent/);
 
     // Switching workspace tabs must not discard an unfinished SQL draft.
     const unsavedDraft = 'CREATE TABLE draft_table (id INTEGER PRIMARY KEY);';
@@ -326,6 +330,7 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     assert.deepEqual(pageErrors, [], 'the editor should not throw browser runtime errors');
     console.log('ERD Craft browser regression passed: schema engine, workspace tabs, local analysis, mock data, dialect DDL, sharing, exports, and hostile-input rendering.');
   } finally {
+    if (workspaceContext) await workspaceContext.close();
     if (context) await context.close();
     if (video) {
       await video.saveAs(path.join(ARTIFACTS, 'erdcraft-browser-demo.webm'));
