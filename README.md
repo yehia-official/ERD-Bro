@@ -62,7 +62,7 @@ The [browser regression workflow](https://github.com/yehia-official/ERD-Craft/ac
 | --- | --- |
 | **Visual table editor** | Add, move, and arrange entities on a large canvas. |
 | **Field metadata** | Mark primary keys, foreign keys, unique fields, and indexes. |
-| **Relationship mode** | Connect tables and make the model easier to inspect. |
+| **Relationship editor** | Set 1:M, 1:1, or M:M cardinality, map parent columns to child foreign-key columns, and review type mismatches before SQL export. |
 | **SQL import** | Turn supported `CREATE TABLE` statements into a starting diagram. |
 | **SQL export** | Generate `CREATE TABLE` statements from the visual model. |
 | **PNG export** | Share a visual snapshot with a teammate or in a design review. |
