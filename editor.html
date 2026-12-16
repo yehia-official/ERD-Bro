@@ -1396,8 +1396,8 @@ function addEdgeMapRow(parentValue,childValue,persist=true){
       select.appendChild(option);
     });
   };
-  fillOptions(parentSelect,parent.fields,parentValue||'Choose parent column');
-  fillOptions(childSelect,child.fields,childValue||'Choose child column');
+  fillOptions(parentSelect,parent.fields,parentValue||'','Choose parent column');
+  fillOptions(childSelect,child.fields,childValue||'','Choose child column');
 
   // Keep blank option selected when there is no saved mapping.
   if(!parentValue)parentSelect.value='';
