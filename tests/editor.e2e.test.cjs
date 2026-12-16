@@ -77,6 +77,7 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
 
   let browser;
   let context;
+  let workspaceContext;
   let video;
   const pageErrors = [];
 
@@ -272,9 +273,81 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     await xssPage.locator('#search-input').fill('<img');
     assert.equal(await xssPage.locator('#search-res img, #search-res svg').count(), 0, 'search results must render untrusted text safely');
 
+    // The product workspace exposes real local tools and does not claim live collaboration.
+    workspaceContext = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    const workspacePage = await workspaceContext.newPage();
+    workspacePage.on('pageerror', error => pageErrors.push(error.message));
+    await workspacePage.goto(baseUrl + '/editor.html', { waitUntil: 'domcontentloaded' });
+    await waitForStat(workspacePage, '#st-t', 0);
+    assert.equal(await workspacePage.locator('#workspace-actions').isVisible(), true);
+    assert.match(await workspacePage.locator('.ws-account-state').textContent(), /No account required/);
+    assert.match(await workspacePage.locator('.ws-brief-card').first().textContent(), /No external AI service is connected/);
+
+    // Apply a small school schema through the visible SQL workspace.
+    const schoolSql = [
+      'CREATE TABLE students (id INTEGER PRIMARY KEY, full_name TEXT NOT NULL, email TEXT UNIQUE);',
+      'CREATE TABLE teachers (id INTEGER PRIMARY KEY, full_name TEXT NOT NULL, email TEXT UNIQUE);',
+      'CREATE TABLE courses (id INTEGER PRIMARY KEY, instructor_id INTEGER REFERENCES teachers(id), title TEXT NOT NULL);',
+      'CREATE TABLE lessons (id INTEGER PRIMARY KEY, course_id INTEGER REFERENCES courses(id), title TEXT NOT NULL);',
+      'CREATE TABLE enrollments (student_id INTEGER REFERENCES students(id), course_id INTEGER REFERENCES courses(id), enrolled_at TIMESTAMP, PRIMARY KEY (student_id, course_id));',
+      'CREATE TABLE lesson_progress (student_id INTEGER REFERENCES students(id), lesson_id INTEGER REFERENCES lessons(id), completed_at TIMESTAMP, PRIMARY KEY (student_id, lesson_id));'
+    ].join('\n');
+    await workspacePage.locator('#ws-code-editor').fill(schoolSql);
+    assert.equal(
+      await workspacePage.locator('#ws-code-gutter').textContent().then(value => value.split('\n').length),
+      schoolSql.split('\n').length,
+      'the SQL editor line gutter should track real source lines'
+    );
+    await workspacePage.locator('#ws-view-code .ws-primary-btn').click();
+    await waitForStat(workspacePage, '#st-t', 6);
+    await waitForStat(workspacePage, '#st-e', 6);
+    assert.equal(await workspacePage.locator('#ws-health-score').textContent(), '100');
+    assert.equal(await workspacePage.locator('#ws-code-editor').evaluate(element => element.scrollTop), 0);
+    const firstTableWidth = await workspacePage.locator('.node').first().evaluate(element => element.getBoundingClientRect().width);
+    assert.ok(firstTableWidth >= 125, 'fit-to-screen should use the full workspace canvas width');
+    await workspacePage.waitForTimeout(450);
+    await workspacePage.screenshot({
+      path: path.join(ARTIFACTS, 'erdcraft-workspace-shell.png'),
+      fullPage: false,
+    });
+
+    // Data Explorer generates synthetic rows locally, without altering schema counts.
+    await workspacePage.locator('#ws-tab-explorer').click();
+    await workspacePage.locator('#ws-table-list .ws-table-item').first().click();
+    await workspacePage.locator('#ws-mock-count').selectOption('5');
+    await workspacePage.locator('#ws-view-explorer .ws-mock-toolbar button').click();
+    assert.equal(await workspacePage.locator('#ws-mock-preview tbody tr').count(), 5);
+    assert.match(await workspacePage.locator('#ws-mock-preview').textContent(), /learner001@example.test/);
+    await waitForStat(workspacePage, '#st-t', 6);
+
+    // SQL Output reflects the selected dialect and mapped foreign-key columns.
+    await workspacePage.locator('#ws-tab-migration').click();
+    assert.match(await workspacePage.locator('#ws-ddl-preview').inputValue(), /FOREIGN KEY/);
+    await workspacePage.locator('#ws-dialect').selectOption('mysql');
+    assert.match(await workspacePage.locator('#ws-ddl-preview').inputValue(), /FOREIGN KEY/);
+    assert.ok((await workspacePage.locator('#ws-ddl-preview').inputValue()).includes('students'));
+
+    // Rule-based brief analysis explains its limits and suggests domain entities.
+    await workspacePage.locator('#ws-brief').fill('A school platform for students, courses and teachers');
+    await workspacePage.locator('#workspace-actions .ws-action-primary').click();
+    assert.match(await workspacePage.locator('#ws-assistant-results').textContent(), /students, instructors, courses, enrollments/);
+    assert.match(await workspacePage.locator('#ws-assistant-results').textContent(), /Core structure looks consistent/);
+
+    // Switching workspace tabs must not discard an unfinished SQL draft.
+    const unsavedDraft = 'CREATE TABLE draft_table (id INTEGER PRIMARY KEY);';
+    await workspacePage.locator('#ws-tab-code').click();
+    await workspacePage.locator('#ws-code-editor').fill(unsavedDraft);
+    await workspacePage.locator('#ws-tab-explorer').click();
+    await workspacePage.locator('#ws-tab-code').click();
+    assert.equal(await workspacePage.locator('#ws-code-editor').inputValue(), unsavedDraft);
+    assert.equal(await workspacePage.locator('#ws-code-gutter').textContent(), '1');
+
     assert.deepEqual(pageErrors, [], 'the editor should not throw browser runtime errors');
-    console.log('ERD Craft browser regression passed: import, FK-preserving SQL export, JSON/PNG export, sharing, auto-save, undo/redo, and hostile-input rendering.');
+    console.log('ERD Craft browser regression passed: schema engine, workspace tabs, local analysis, mock data, dialect DDL, sharing, exports, and hostile-input rendering.');
   } finally {
+    if (workspaceContext) await workspaceContext.close();
     if (context) await context.close();
     if (video) {
       await video.saveAs(path.join(ARTIFACTS, 'erdcraft-browser-demo.webm'));

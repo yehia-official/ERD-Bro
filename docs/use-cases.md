@@ -52,6 +52,19 @@ erDiagram
 
 Review questions include plan changes, invoice history, ownership boundaries, and whether a subscription snapshot should preserve the pricing terms that applied when an invoice was issued.
 
+## Using the local-first workspace
+
+The editor's workbench provides four practical views around the diagram:
+
+- **Schema Code** accepts supported `CREATE TABLE` statements, shows source line numbers, and can replace the current canvas after confirmation.
+- **Assistant** reviews a short product brief with deterministic keyword rules and reports local structural checks. It does not call a generative AI service.
+- **Data Explorer** lists existing tables and displays synthetic sample rows for inspection. It does not connect to a database or write records.
+- **SQL Output** generates PostgreSQL, MySQL 8, or SQLite DDL from the current diagram. It is a preview and download path, not a live migration runner.
+
+The right-side health score is a heuristic review signal based on primary-key coverage, mapped links, many-to-many modeling notes, and cycle detection. It is not a guarantee of query performance, security, or production readiness.
+
+Share URLs still encode the entire schema snapshot. They do not provide live multi-user editing, team permissions, or server-side storage.
+
 ## Editing relationship columns
 
 Select a relationship on the canvas to edit its label and cardinality. For 1:M and 1:1 relationships, the editor also lets you map one or more parent columns to child-side foreign-key columns. Composite mappings are saved with the schema and are used by SQL export.
