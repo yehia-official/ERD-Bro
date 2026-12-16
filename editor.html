@@ -1751,36 +1751,168 @@ function exportJSON(){
   a.download='erd-schema.json';a.click();
 }
 function exportPNG(){
-  const ps=Object.values(nodePos);if(!ps.length)return alert('Nothing to export!');
-  const xs=ps.map(p=>p.x),ys=ps.map(p=>p.y);
-  const mnx=Math.min(...xs)-50,mxx=Math.max(...xs)+280;
-  const mny=Math.min(...ys)-50,mxy=Math.max(...ys)+420;
-  const W=mxx-mnx,H=mxy-mny,R=1.5;
-  const cvs=document.createElement('canvas');cvs.width=W*R;cvs.height=H*R;
-  const ctx=cvs.getContext('2d');ctx.scale(R,R);
-  ctx.fillStyle='#0c0e0c';ctx.fillRect(0,0,W,H);
+  if(!nodes.length)return alert('Nothing to export!');
+
+  const rects=nodes.map(n=>{
+    const position=nodePos[n.id]||{x:n.x||0,y:n.y||0};
+    const element=gEl(n.id);
+    return {
+      node:n,
+      x:position.x,
+      y:position.y,
+      width:element?element.offsetWidth:220,
+      height:element?element.offsetHeight:200
+    };
+  });
+  const padding=48,titleHeight=54,scaleFactor=2;
+  const minX=Math.min(...rects.map(item=>item.x));
+  const minY=Math.min(...rects.map(item=>item.y));
+  const maxX=Math.max(...rects.map(item=>item.x+item.width));
+  const maxY=Math.max(...rects.map(item=>item.y+item.height));
+  const offsetX=padding-minX;
+  const offsetY=padding+titleHeight-minY;
+  const W=maxX-minX+padding*2;
+  const H=maxY-minY+padding*2+titleHeight;
+
+  if(W*scaleFactor>12000||H*scaleFactor>12000||W*H*scaleFactor*scaleFactor>80000000){
+    return alert('This diagram is too large for a single PNG export. Try exporting JSON or reducing the canvas size.');
+  }
+
+  const cvs=document.createElement('canvas');
+  cvs.width=Math.ceil(W*scaleFactor);
+  cvs.height=Math.ceil(H*scaleFactor);
+  const ctx=cvs.getContext('2d');
+  if(!ctx)return alert('PNG export is unavailable in this browser.');
+  ctx.scale(scaleFactor,scaleFactor);
+
+  // Background and subtle grid.
+  ctx.fillStyle='#0c0e0c';
+  ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#1a201a';
-  for(let x=0;x<W;x+=28)for(let y=0;y<H;y+=28)ctx.fillRect(x,y,1.5,1.5);
-  nodes.forEach(n=>{
-    const p=nodePos[n.id]||{x:0,y:0};
-    const el=gEl(n.id);
-    const nw=el?el.offsetWidth:220,nh=el?el.offsetHeight:200;
-    const nx=p.x-mnx,ny=p.y-mny;
-    const col=BC[n.badge]||'#7dd87d';
-    ctx.fillStyle='#131513';rr(ctx,nx,ny,nw,nh,10);ctx.fill();
-    ctx.strokeStyle=col+'44';ctx.lineWidth=1.5;rr(ctx,nx,ny,nw,nh,10);ctx.stroke();
-    ctx.fillStyle=col+'18';ctx.fillRect(nx,ny,nw,28);
-    ctx.fillStyle=col;ctx.font='bold 11px IBM Plex Mono,monospace';ctx.fillText(n.ico+' '+n.name,nx+10,ny+19);
+  for(let x=padding%28;x<W;x+=28){
+    for(let y=titleHeight+padding%28;y<H;y+=28)ctx.fillRect(x,y,1.5,1.5);
+  }
+
+  // Export header.
+  ctx.fillStyle='#7dd87d';
+  ctx.font='bold 11px IBM Plex Mono,monospace';
+  ctx.fillText('ERD CRAFT  /  DATABASE SCHEMA',padding,27);
+  ctx.fillStyle='#5c7a5c';
+  ctx.font='10px IBM Plex Mono,monospace';
+  ctx.fillText(nodes.length+' TABLES  ·  '+edges.length+' RELATIONSHIPS',padding,43);
+
+  // Draw relationships first so they remain behind the tables.
+  const byId=new Map(rects.map(item=>[item.node.id,item]));
+  edges.forEach(edge=>{
+    const from=byId.get(edge.from),to=byId.get(edge.to);
+    if(!from||!to)return;
+    const fromCenter={x:from.x+from.width/2,y:from.y+from.height/2,w:from.width,h:from.height};
+    const toCenter={x:to.x+to.width/2,y:to.y+to.height/2,w:to.width,h:to.height};
+    const p1=ept(fromCenter,toCenter.x,toCenter.y);
+    const p2=ept(toCenter,fromCenter.x,fromCenter.y);
+    const x1=p1.x+offsetX,y1=p1.y+offsetY;
+    const x2=p2.x+offsetX,y2=p2.y+offsetY;
+    const dx=x2-x1;
+    const color=/^#[0-9a-f]{6}$/i.test(edge.col||'')?edge.col:'#7dd87d';
+
+    ctx.beginPath();
+    ctx.moveTo(x1,y1);
+    let tangentX=x2-x1,tangentY=y2-y1;
+    if(es==='str'){
+      ctx.lineTo(x2,y2);
+    }else if(es==='stp'){
+      const midX=(x1+x2)/2;
+      ctx.lineTo(midX,y1);
+      ctx.lineTo(midX,y2);
+      ctx.lineTo(x2,y2);
+      tangentX=x2-midX;
+      tangentY=y2-y2;
+    }else{
+      const c1x=x1+dx*.4,c1y=y1;
+      const c2x=x2-dx*.4,c2y=y2;
+      ctx.bezierCurveTo(c1x,c1y,c2x,c2y,x2,y2);
+      tangentX=x2-c2x;
+      tangentY=y2-c2y;
+    }
+    ctx.strokeStyle=color;
+    ctx.lineWidth=1.8;
+    ctx.globalAlpha=.78;
+    ctx.stroke();
+    ctx.globalAlpha=1;
+
+    // Arrowhead at the relationship target.
+    const angle=Math.atan2(tangentY,tangentX);
+    const arrowSize=7;
+    ctx.beginPath();
+    ctx.moveTo(x2,y2);
+    ctx.lineTo(
+      x2-arrowSize*Math.cos(angle-Math.PI/6),
+      y2-arrowSize*Math.sin(angle-Math.PI/6)
+    );
+    ctx.lineTo(
+      x2-arrowSize*Math.cos(angle+Math.PI/6),
+      y2-arrowSize*Math.sin(angle+Math.PI/6)
+    );
+    ctx.closePath();
+    ctx.fillStyle=color;
+    ctx.fill();
+
+    if(edge.label){
+      const labelX=(x1+x2)/2,labelY=(y1+y2)/2;
+      ctx.font='9px IBM Plex Mono,monospace';
+      const labelWidth=ctx.measureText(edge.label).width+12;
+      ctx.fillStyle='#131513';
+      ctx.fillRect(labelX-labelWidth/2,labelY-11,labelWidth,16);
+      ctx.fillStyle=color;
+      ctx.textAlign='center';
+      ctx.fillText(edge.label,labelX,labelY);
+      ctx.textAlign='left';
+    }
+  });
+
+  // Draw table cards and their fields.
+  rects.forEach(({node,x,y,width,height})=>{
+    const nx=x+offsetX,ny=y+offsetY;
+    const color=BC[node.badge]||'#7dd87d';
+    ctx.fillStyle='#131513';
+    rr(ctx,nx,ny,width,height,10);
+    ctx.fill();
+    ctx.strokeStyle=color+'88';
+    ctx.lineWidth=1.5;
+    rr(ctx,nx,ny,width,height,10);
+    ctx.stroke();
+
+    ctx.fillStyle=color+'20';
+    ctx.fillRect(nx,ny,width,30);
+    ctx.fillStyle=color;
+    ctx.font='bold 11px IBM Plex Mono,monospace';
+    ctx.fillText((node.ico||'📄')+' '+node.name,nx+10,ny+20);
+
     ctx.font='9px IBM Plex Mono,monospace';
-    n.fields.slice(0,10).forEach((f,i)=>{
-      ctx.fillStyle=f.k?'#5db8e0':'#5c7a5c';
-      ctx.fillText((f.k||'   ')+' '+f.n,nx+10,ny+42+i*14);
-      ctx.fillStyle='#3a4e3a';
-      ctx.fillText(f.t,nx+nw-70,ny+42+i*14);
+    node.fields.forEach((field,index)=>{
+      const rowY=ny+45+index*14;
+      ctx.fillStyle=field.k==='PK'?'#f0c040':field.k==='FK'?'#5db8e0':field.k==='UK'?'#7dd87d':'#5c7a5c';
+      ctx.fillText(field.k||'·',nx+10,rowY);
+      ctx.fillStyle='#dce8dc';
+      ctx.fillText(field.n,nx+38,rowY);
+      ctx.fillStyle='#5c7a5c';
+      ctx.textAlign='right';
+      ctx.fillText(field.t,nx+width-10,rowY);
+      ctx.textAlign='left';
     });
   });
-  const a=document.createElement('a');a.href=cvs.toDataURL('image/png');
-  a.download='erd-diagram.png';a.click();
+
+  cvs.toBlob(blob=>{
+    if(!blob)return alert('The browser could not create the PNG file.');
+    const url=URL.createObjectURL(blob);
+    const anchor=document.createElement('a');
+    anchor.href=url;
+    anchor.download='erd-diagram.png';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  },'image/png');
 }
 function rr(ctx,x,y,w,h,r){
   ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.arcTo(x+w,y,x+w,y+r,r);
