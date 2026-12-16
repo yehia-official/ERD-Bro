@@ -16,7 +16,12 @@
 
 ---
 
-## See the structure, not just the SQL.
+## 
+<p align="center">
+  <img src="assets/readme-hero.svg" alt="ERD Craft schema design workflow" width="100%" />
+</p>
+
+See the structure, not just the SQL.
 
 Database design often starts in text — table definitions, keys, and relationship statements — while the design conversation happens visually. ERD Craft brings those two views closer together.
 
