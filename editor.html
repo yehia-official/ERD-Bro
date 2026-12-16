@@ -1324,7 +1324,7 @@ function setEType(t){
   renderEdges();snapshot();
 }
 function edgeTypeGroup(type){
-  const value=String(type||'').toLowerCase().replace(/\\s+/g,'').replace(/\\(.*\\)$/,'');
+  const value=String(type||'').toLowerCase().replace(/\s+/g,'').replace(/\(.*\)$/,'');
   if(/(tinyint|smallint|mediumint|bigint|int|serial)/.test(value))return'integer';
   if(/(decimal|numeric|number|float|double|real)/.test(value))return'numeric';
   if(/(char|text|varchar|clob|string)/.test(value))return'text';
