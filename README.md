@@ -25,7 +25,7 @@ See the structure, not just the SQL.
 
 Database design often starts in text — table definitions, keys, and relationship statements — while the design conversation happens visually. ERD Craft brings those two views closer together.
 
-Create entities on a canvas, define their fields, connect relationships, arrange the diagram, and export or share the result. The editor is deliberately lightweight: plain HTML, CSS, and JavaScript, with no application backend or sign-up flow.
+Create entities on a canvas, define their fields, connect and map relationships, inspect the model, preview synthetic data, and generate dialect-aware DDL. The editor now wraps its schema engine in a local-first workspace with a code workbench, rule-based assistant, data explorer, health checks, and a right-side schema inspector. It remains deliberately lightweight: plain HTML, CSS, and JavaScript, with no application backend or sign-up flow.
 
 ## ✦ From schema to shareable diagram
 
@@ -71,7 +71,24 @@ The [browser regression workflow](https://github.com/yehia-official/ERD-Craft/ac
 | **Undo / redo** | Experiment with layout and relationships more safely. |
 | **Search + minimap** | Navigate larger diagrams and locate tables or fields. |
 | **Sticky notes** | Keep design context and reminders beside the schema. |
+| **Local schema brief** | Get entity and modeling suggestions from simple, deterministic domain rules. |
+| **Schema health checks** | Review primary-key coverage, mapped relationships, many-to-many notes, and graph cycles. |
+| **Data Explorer** | Browse tables and fields, then preview synthetic records generated locally. |
+| **SQL / DDL workbench** | Edit supported CREATE TABLE SQL, sync it to the diagram, and preview PostgreSQL, MySQL, or SQLite output. |
 | **Local auto-save** | Keep work in the current browser using local storage. |
+
+## Local-first workspace
+
+The editor is arranged as a workbench around the same schema model: a schema source editor and brief assistant on the left, the interactive ERD canvas in the center, and a minimap, health summary, and DDL preview on the right.
+
+| Workspace tool | Actual behavior |
+| --- | --- |
+| **Schema Copilot** | Rule-based local brief analysis and structural recommendations. No generative AI provider is connected in this release. |
+| **Visual Analyzer** | Heuristic checks for missing primary keys, unmapped relationships, many-to-many modeling notes, and directed graph cycles. The score is a review aid, not a database certification. |
+| **Data Explorer** | Navigate existing tables and preview synthetic rows in the browser. Mock records are not persisted, inserted into a database, or sent over the network. Password-, token-, secret-, and credential-like fields are redacted in previews. |
+| **SQL / Code Gen** | Edit supported CREATE TABLE statements and replace the current diagram after confirmation; refresh SQL from the current model. |
+| **SQL Output** | Generate and download PostgreSQL, MySQL 8, or SQLite DDL. It does not connect to a database or execute migrations. |
+| **Share Schema** | Create a portable URL containing the schema snapshot. This is link-based sharing, not live multi-user collaboration. |
 
 ## Schema engine and SQL boundaries
 
@@ -200,6 +217,11 @@ ERD Craft has a dependency-light end-to-end browser check for its core workflow.
 - Share-link restoration in a separate page.
 - Local auto-save across reloads.
 - Undo and redo after creating a table.
+- Workspace SQL import and code-editor line numbers.
+- Local schema brief analysis and health indicators.
+- Synthetic mock-data preview without changing schema data.
+- PostgreSQL and MySQL DDL previews.
+- Preserving unfinished SQL drafts while switching workspace tabs.
 
 Run the schema-engine unit tests with Node.js (no install step is required):
 
