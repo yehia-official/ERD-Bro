@@ -890,7 +890,11 @@ function init(){
       startEmpty();
     }
   }
-  setTimeout(()=>{applyT();renderEdges();drawGrid();renderMM();snapshot();},100);
+  setTimeout(()=>{
+    updateEmptyHint();
+    applyT();renderEdges();drawGrid();renderMM();snapshot();
+    if(nodes.length)fitAll();
+  },100);
 }
 
 function startEmpty(){
@@ -1555,7 +1559,7 @@ function parseSQL(){
   });
   if(imported){
     newNodes.forEach(n=>buildNode(n));
-    renderEdges();snapshot();closeM('m-sql');
+    renderEdges();updateEmptyHint();snapshot();closeM('m-sql');
     toast(`✓ Imported ${imported} table${imported>1?'s':''}!`);
     setTimeout(fitAll,200);
   } else {
