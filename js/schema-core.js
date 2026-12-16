@@ -417,10 +417,23 @@
     const quote = dialect === "mysql" ? BACKTICK : '"';
     return String(name).split(".").map(part => quote + part.split(quote).join(quote + quote) + quote).join(".");
   }
-  function safeType(value) {
+  function safeType(value, dialect) {
     const type = String(value || "TEXT").trim();
-    return type.length <= 100 && /^[A-Za-z][A-Za-z0-9_ ]*(?:\(\s*\d+(?:\s*,\s*\d+)?\s*\))?(?:\s*\[\])?$/.test(type)
-      ? type.toUpperCase() : "TEXT";
+    if (type.length > 100 || !/^[A-Za-z][A-Za-z0-9_ ]*(?:\(\s*\d+(?:\s*,\s*\d+)?\s*\))?(?:\s*\[\])?$/.test(type)) {
+      return "TEXT";
+    }
+    const normalized = type.toUpperCase();
+    if (normalized === "SERIAL") {
+      if (dialect === "mysql") return "BIGINT UNSIGNED";
+      if (dialect === "sqlite") return "INTEGER";
+      return "SERIAL";
+    }
+    if (normalized === "UUID") {
+      if (dialect === "mysql") return "CHAR(36)";
+      if (dialect === "sqlite") return "TEXT";
+      return "UUID";
+    }
+    return normalized;
   }
 
   function buildSQL(input, dialect) {
@@ -428,7 +441,7 @@
     const selected = ["postgres", "mysql", "sqlite"].includes(dialect) ? dialect : "postgres";
     const quote = name => quoteIdentifier(name, selected);
     const byId = new Map(schema.tables.map(table => [table.id, table]));
-    const deferredForeignKeys = [];
+    const deferredConstraints = [];
     const notes = [];
     const out = [
       "-- ERD Craft generated schema",
@@ -444,8 +457,12 @@
       const primary = table.fields.filter(field => field.k === "PK");
       const indexes = [];
       for (const field of table.fields) {
-        let definition = "  " + quote(field.n) + " " + safeType(field.t);
-        if (field.k === "PK") definition += " NOT NULL";
+        let definition = "  " + quote(field.n) + " " + safeType(field.t, selected);
+        if (selected === "mysql" && String(field.t).trim().toUpperCase() === "SERIAL" && field.k === "PK") {
+          definition += " NOT NULL AUTO_INCREMENT";
+        } else if (field.k === "PK") {
+          definition += " NOT NULL";
+        }
         if (field.k === "UK") definition += " UNIQUE";
         definitions.push(definition);
         if (field.k === "IDX") indexes.push(field);
@@ -458,32 +475,55 @@
       for (const relation of schema.relations.filter(item => item.to === table.id)) {
         const parent = byId.get(relation.from);
         if (!parent) continue;
+
+        if (relation.type === "mm") {
+          notes.push("-- NOTE: many-to-many relationship between " +
+            parent.name.replace(/[\r\n]/g, " ") + " and " +
+            table.name.replace(/[\r\n]/g, " ") +
+            " is diagram-only; implement it with a junction table.");
+          continue;
+        }
+
         let local = relation.toFields, remote = relation.fromFields;
         if (!local.length && !remote.length) {
           const parentName = parent.name.split(".").pop().toLowerCase();
-          const inferred = table.fields.filter(field => field.k === "FK" && field.n.toLowerCase() === parentName + "_id");
+          const inferred = table.fields.filter(field =>
+            field.k === "FK" && field.n.toLowerCase() === parentName + "_id"
+          );
           const keys = parent.fields.filter(field => field.k === "PK");
           if (inferred.length && inferred.length === keys.length) {
             local = inferred.map(field => field.n);
             remote = keys.map(field => field.n);
           }
         }
+
         if (!local.length || local.length !== remote.length) {
-          notes.push("-- NOTE: visual relationship from " + table.name.replace(/[\r\n]/g, " ") +
-            " to " + parent.name.replace(/[\r\n]/g, " ") + " has no field mapping; no FK constraint was generated.");
+          notes.push("-- NOTE: visual relationship from " +
+            table.name.replace(/[\r\n]/g, " ") + " to " +
+            parent.name.replace(/[\r\n]/g, " ") +
+            " has no field mapping; no FK constraint was generated.");
           continue;
         }
-        const foreignKey = "FOREIGN KEY (" + local.map(quote).join(", ") + ") REFERENCES " +
-          quote(parent.name) + " (" + remote.map(quote).join(", ") + ")";
+
+        const foreignKey = "FOREIGN KEY (" + local.map(quote).join(", ") +
+          ") REFERENCES " + quote(parent.name) + " (" + remote.map(quote).join(", ") + ")";
         if (selected === "sqlite") {
           definitions.push("  " + foreignKey);
+          if (relation.type === "11") {
+            definitions.push("  UNIQUE (" + local.map(quote).join(", ") + ")");
+          }
         } else {
           const constraintName = slug("fk_" + table.id + "_" + parent.id + "_" + relation.id, "fk_" + relation.id).slice(0, 60);
-          deferredForeignKeys.push("ALTER TABLE " + quote(table.name) + " ADD CONSTRAINT " +
-            quote(constraintName) + " " + foreignKey + ";");
+          deferredConstraints.push("ALTER TABLE " + quote(table.name) +
+            " ADD CONSTRAINT " + quote(constraintName) + " " + foreignKey + ";");
+          if (relation.type === "11") {
+            const uniqueName = slug("uq_" + table.id + "_" + relation.id, "uq_" + relation.id).slice(0, 60);
+            deferredConstraints.push("ALTER TABLE " + quote(table.name) +
+              " ADD CONSTRAINT " + quote(uniqueName) +
+              " UNIQUE (" + local.map(quote).join(", ") + ");");
+          }
         }
       }
-
       if (!definitions.length) definitions.push("  " + quote("_placeholder") + " TEXT");
       out.push(definitions.join(",\n"), ");", "");
       for (const field of indexes) {
@@ -494,7 +534,7 @@
     }
 
     if (notes.length) out.push(...notes, "");
-    if (deferredForeignKeys.length) out.push("-- Foreign keys", ...deferredForeignKeys, "");
+    if (deferredConstraints.length) out.push("-- Deferred relationship constraints", ...deferredConstraints, "");
     if (selected === "mysql") out.push("SET FOREIGN_KEY_CHECKS=1;");
     return out.join("\n").trim() + "\n";
   }
