@@ -879,17 +879,31 @@ const epop=document.getElementById('epop');
 // ══════════════════════════════════════════════════════════
 function init(){
   buildDefs();
-  const urlData=loadFromURL();
-  if(urlData){
-    applyData(urlData);
-    toast('✓ Schema loaded from shared link');
-  } else {
-    const saved=localStorage.getItem('erdcraft_schema');
-    if(saved){
-      try{applyData(JSON.parse(saved));toast('✓ Previous session restored');}catch(e){startEmpty();}
-    } else {
-      startEmpty();
+  try{
+    const urlData=loadFromURL();
+    if(urlData){
+      applyData(urlData);
+      toast('✓ Schema loaded from shared link');
+    }else{
+      let saved=null;
+      try{saved=localStorage.getItem('erdcraft_schema');}catch(storageError){
+        console.warn('ERD Craft local storage is unavailable:',storageError);
+      }
+      if(saved){
+        try{applyData(JSON.parse(saved));toast('✓ Previous session restored');}
+        catch(loadError){
+          try{localStorage.removeItem('erdcraft_schema');}catch(storageError){}
+          startEmpty();
+          toast('Saved schema was invalid and has been cleared.',3200);
+        }
+      }else{
+        startEmpty();
+      }
     }
+  }catch(error){
+    console.warn('ERD Craft could not restore the previous schema:',error);
+    startEmpty();
+    toast('Could not restore that schema. A blank canvas is ready.',3200);
   }
   setTimeout(()=>{
     updateEmptyHint();
@@ -1573,7 +1587,8 @@ function confirmAdd(){
   const name=document.getElementById('a-name').value.trim();
   if(!name)return alert('Enter a table name');
   const badge=document.getElementById('a-badge').value;
-  const id=name.toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_]/g,'');
+  let id=name.toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_-]/g,'');
+  if(!id||['__proto__','prototype','constructor','tostring','valueof'].includes(id))id='table_'+Date.now();
   if(nodes.find(n=>n.id===id))return alert('Table already exists!');
   // use pending position (from dblclick) or viewport center
   const px=_pendingX!==null?_pendingX:(-panX/scale)+Math.random()*200+60;
@@ -1979,7 +1994,7 @@ function doApplyTemplate(mode){
   hideTplConfirm();
   closeM('m-tpl');
   if(mode==='replace'){
-    nodes=[];edges=[];nodePos={};
+    nodes=[];edges=[];nodePos=Object.create(null);
     document.querySelectorAll('.node,.cluster,.sticky').forEach(e=>e.remove());
   }
   const startX=(-panX/scale)+80, startY=(-panY/scale)+80;
