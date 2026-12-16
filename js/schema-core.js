@@ -65,12 +65,26 @@
         const d = text(typeof field.d === "string" ? field.d : "", "Field description", 500, false);
         return { k, n, t, d };
       });
+      const rawUniqueConstraints = Array.isArray(raw.uniqueConstraints) ? raw.uniqueConstraints : [];
+      if (rawUniqueConstraints.length > 100) fail("Table " + name + " has too many composite unique constraints.");
+      const uniqueConstraints = rawUniqueConstraints.map((group) => {
+        if (!Array.isArray(group) || group.length < 2 || group.length > LIMITS.fields) {
+          fail("Composite unique constraints must reference between 2 and 300 fields.");
+        }
+        const columns = group.map(value => text(value, "Unique field", 128, true));
+        const uniqueColumns = new Set(columns.map(value => value.toLowerCase()));
+        if (uniqueColumns.size !== columns.length) fail("A composite unique constraint repeats a field.");
+        if (columns.some(column => !fieldNames.has(column.toLowerCase()))) {
+          fail("A composite unique constraint references a missing field in " + name + ".");
+        }
+        return columns;
+      });
       const x = Number.isFinite(Number(raw.x)) ? Number(raw.x) : 0;
       const y = Number.isFinite(Number(raw.y)) ? Number(raw.y) : 0;
       if (Math.abs(x) > 1000000 || Math.abs(y) > 1000000) fail("Table coordinates exceed the canvas safety limit.");
       const badge = typeof raw.badge === "string" && TABLE_BADGES.has(raw.badge.toLowerCase()) ? raw.badge.toLowerCase() : "custom";
       const ico = text(typeof raw.ico === "string" ? raw.ico : "", "Table icon", 16, false) || "📄";
-      return { id, name, ico, badge, x, y, fields };
+      return { id, name, ico, badge, x, y, fields, uniqueConstraints };
     });
 
     const tableIds = new Set(tables.map(table => table.id));
@@ -296,7 +310,7 @@
       if (source[cursor] !== "(") { warnings.push("Skipped " + tableId.value + ": column list not found."); continue; }
       const end = closeParen(source, cursor);
       const body = source.slice(cursor + 1, end);
-      const fields = [], constraints = [];
+      const fields = [], constraints = [], uniqueConstraints = [];
 
       for (let definition of splitTopLevel(body, ",")) {
         if (/^CONSTRAINT\b/i.test(definition)) {
@@ -337,12 +351,22 @@
       }
 
       for (const constraint of constraints) {
-        if (constraint.type === "PK" || constraint.type === "UK") {
+        if (constraint.type === "PK") {
           constraint.fields.forEach(name => {
             const field = fields.find(item => item.n.toLowerCase() === name.toLowerCase());
-            if (field) field.k = constraint.type;
+            if (field) field.k = "PK";
             else warnings.push("Constraint in " + tableId.value + " refers to missing field " + name + ".");
           });
+        } else if (constraint.type === "UK") {
+          if (constraint.fields.length > 1) {
+            const valid = constraint.fields.every(name => fields.some(item => item.n.toLowerCase() === name.toLowerCase()));
+            if (valid) uniqueConstraints.push(constraint.fields);
+            else warnings.push("Composite unique constraint in " + tableId.value + " refers to a missing field.");
+          } else {
+            const field = fields.find(item => item.n.toLowerCase() === constraint.fields[0]?.toLowerCase());
+            if (field) field.k = "UK";
+            else warnings.push("Constraint in " + tableId.value + " refers to missing field " + (constraint.fields[0] || "") + ".");
+          }
         } else {
           constraint.fields.forEach(name => {
             const field = fields.find(item => item.n.toLowerCase() === name.toLowerCase());
@@ -357,7 +381,8 @@
         name: tableId.value, ico: "📄", badge: "custom",
         x: 60 + (tables.length % 4) * 260,
         y: 60 + Math.floor(tables.length / 4) * 300,
-        fields
+        fields,
+        uniqueConstraints
       });
       pattern.lastIndex = end + 1;
     }
@@ -403,6 +428,8 @@
     const selected = ["postgres", "mysql", "sqlite"].includes(dialect) ? dialect : "postgres";
     const quote = name => quoteIdentifier(name, selected);
     const byId = new Map(schema.tables.map(table => [table.id, table]));
+    const deferredForeignKeys = [];
+    const notes = [];
     const out = [
       "-- ERD Craft generated schema",
       "-- Dialect: " + ({ postgres: "PostgreSQL", mysql: "MySQL 8", sqlite: "SQLite 3" }[selected]),
@@ -424,6 +451,9 @@
         if (field.k === "IDX") indexes.push(field);
       }
       if (primary.length) definitions.push("  PRIMARY KEY (" + primary.map(field => quote(field.n)).join(", ") + ")");
+      for (const group of table.uniqueConstraints || []) {
+        if (group.length > 1) definitions.push("  UNIQUE (" + group.map(quote).join(", ") + ")");
+      }
 
       for (const relation of schema.relations.filter(item => item.to === table.id)) {
         const parent = byId.get(relation.from);
@@ -439,10 +469,19 @@
           }
         }
         if (!local.length || local.length !== remote.length) {
-          definitions.push("  -- NOTE: relationship to " + parent.name.replace(/[\r\n]/g, " ") + " has no column mapping; no FK constraint was generated");
+          notes.push("-- NOTE: visual relationship from " + table.name.replace(/[\r\n]/g, " ") +
+            " to " + parent.name.replace(/[\r\n]/g, " ") + " has no field mapping; no FK constraint was generated.");
           continue;
         }
-        definitions.push("  FOREIGN KEY (" + local.map(quote).join(", ") + ") REFERENCES " + quote(parent.name) + " (" + remote.map(quote).join(", ") + ")");
+        const foreignKey = "FOREIGN KEY (" + local.map(quote).join(", ") + ") REFERENCES " +
+          quote(parent.name) + " (" + remote.map(quote).join(", ") + ")";
+        if (selected === "sqlite") {
+          definitions.push("  " + foreignKey);
+        } else {
+          const constraintName = slug("fk_" + table.id + "_" + parent.id + "_" + relation.id, "fk_" + relation.id).slice(0, 60);
+          deferredForeignKeys.push("ALTER TABLE " + quote(table.name) + " ADD CONSTRAINT " +
+            quote(constraintName) + " " + foreignKey + ";");
+        }
       }
 
       if (!definitions.length) definitions.push("  " + quote("_placeholder") + " TEXT");
@@ -453,6 +492,9 @@
       }
       if (indexes.length) out.push("");
     }
+
+    if (notes.length) out.push(...notes, "");
+    if (deferredForeignKeys.length) out.push("-- Foreign keys", ...deferredForeignKeys, "");
     if (selected === "mysql") out.push("SET FOREIGN_KEY_CHECKS=1;");
     return out.join("\n").trim() + "\n";
   }
