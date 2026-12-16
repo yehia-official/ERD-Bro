@@ -17,13 +17,15 @@
     if (result.length > max) fail(label + " exceeds " + max + " characters.");
     return result;
   }
+  const RESERVED_IDS = new Set(["__proto__", "prototype", "constructor", "tostring", "valueof", "hasownproperty"]);
   function slug(value, fallback) {
     const result = String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
       .toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 96);
-    return result || fallback;
+    return result && !RESERVED_IDS.has(result) ? result : fallback;
   }
   function idValue(value, fallback) {
-    return typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value) ? value : fallback;
+    return typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value) && !RESERVED_IDS.has(value.toLowerCase())
+      ? value : fallback;
   }
 
   function normalizeSchema(input) {
