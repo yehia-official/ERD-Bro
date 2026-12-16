@@ -290,7 +290,7 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
       'CREATE TABLE students (id INTEGER PRIMARY KEY, full_name TEXT NOT NULL, email TEXT UNIQUE);',
       'CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL);',
       'CREATE TABLE enrollments (student_id INTEGER REFERENCES students(id), course_id INTEGER REFERENCES courses(id), PRIMARY KEY (student_id, course_id));'
-    ].join('\\n');
+    ].join('\n');
     await workspacePage.locator('#ws-code-editor').fill(schoolSql);
     await workspacePage.locator('#ws-view-code .ws-primary-btn').click();
     await waitForStat(workspacePage, '#st-t', 3);
