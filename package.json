@@ -2,14 +2,19 @@
   "name": "erd-craft-platform",
   "private": true,
   "version": "2.0.0",
-  "workspaces": ["apps/web", "apps/collaboration"],
-  "engines": { "node": ">=24.0.0" },
+  "workspaces": [
+    "apps/web",
+    "apps/collaboration"
+  ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "scripts": {
     "dev:web": "npm run dev --workspace @erd-craft/web",
     "dev:collaboration": "npm run dev --workspace @erd-craft/collaboration",
-    "build": "npm run build --workspace @erd-craft/web",
+    "build": "npm run build --workspace @erd-craft/web && npm run build --workspace @erd-craft/collaboration",
     "typecheck": "npm run typecheck --workspace @erd-craft/web && npm run typecheck --workspace @erd-craft/collaboration",
-    "test": "node --test tests/schema-core.test.cjs && npm run test --workspace @erd-craft/collaboration",
+    "test": "node --test tests/schema-core.test.cjs && npm run test --workspace @erd-craft/web && npm run test --workspace @erd-craft/collaboration",
     "start": "npm run start --workspace @erd-craft/web"
   },
   "devDependencies": {
