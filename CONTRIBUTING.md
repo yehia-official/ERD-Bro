@@ -16,15 +16,22 @@ ERD Craft is a browser-based editor built with static HTML, CSS, and JavaScript.
 - Treat imported SQL and JSON as untrusted input.
 - Do not include real database schemas, connection strings, credentials, or customer information in examples or screenshots.
 
-## Manual regression checks
+## Automated regression checks
+
+Run the schema-core unit tests with Node.js. They do not need external packages:
+
+~~~bash
+node --test tests/schema-core.test.cjs
+~~~
 
 Run the browser regression suite before submitting editor changes. It uses Playwright and a local static server:
 
 1. Install Playwright and Chromium using the commands in the README.
-2. Run the browser regression test: `NODE_PATH="$(npm root -g)" node --test tests/editor.e2e.test.cjs` on Linux/macOS, or set `$env:NODE_PATH = npm root -g` first on PowerShell.
-3. Review the generated screenshots and WebM recording in the artifacts directory.
-4. Perform focused manual checks for interactions not covered by automation, including drag/drop, keyboard shortcuts, field editing, and responsive/mobile layout.
-5. Use only synthetic schemas in tests, screenshots, and share links.
+2. Run the schema-core tests using the command above.
+3. Run the browser regression test: `NODE_PATH="$(npm root -g)" node --test tests/editor.e2e.test.cjs` on Linux/macOS, or set `$env:NODE_PATH = npm root -g` first on PowerShell.
+4. Review the generated screenshots and WebM recording in the artifacts directory.
+5. Perform focused manual checks for interactions not covered by automation, including drag/drop, keyboard shortcuts, field editing, and responsive/mobile layout.
+6. Use only synthetic schemas in tests, screenshots, and share links.
 
 ## Pull request checklist
 
