@@ -292,6 +292,15 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
       'CREATE TABLE enrollments (student_id INTEGER REFERENCES students(id), course_id INTEGER REFERENCES courses(id), PRIMARY KEY (student_id, course_id));'
     ].join('\n');
     await workspacePage.locator('#ws-code-editor').fill(schoolSql);
+    assert.equal(
+      await workspacePage.locator('#ws-code-gutter').textContent().then(value => value.split('\\n').length),
+      schoolSql.split('\\n').length,
+      'the SQL editor line gutter should track real source lines'
+    );
+    await workspacePage.screenshot({
+      path: path.join(ARTIFACTS, 'erdcraft-workspace-shell.png'),
+      fullPage: false,
+    });
     await workspacePage.locator('#ws-view-code .ws-primary-btn').click();
     await waitForStat(workspacePage, '#st-t', 3);
     await waitForStat(workspacePage, '#st-e', 2);
@@ -326,6 +335,7 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     await workspacePage.locator('#ws-tab-explorer').click();
     await workspacePage.locator('#ws-tab-code').click();
     assert.equal(await workspacePage.locator('#ws-code-editor').inputValue(), unsavedDraft);
+    assert.equal(await workspacePage.locator('#ws-code-gutter').textContent(), '1');
 
     assert.deepEqual(pageErrors, [], 'the editor should not throw browser runtime errors');
     console.log('ERD Craft browser regression passed: schema engine, workspace tabs, local analysis, mock data, dialect DDL, sharing, exports, and hostile-input rendering.');
