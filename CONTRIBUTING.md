@@ -18,14 +18,13 @@ ERD Craft is a browser-based editor built with static HTML, CSS, and JavaScript.
 
 ## Manual regression checks
 
-There is no automated test command currently defined. Before submitting a change, serve the static project locally when needed and verify the affected flows in a modern browser:
+Run the browser regression suite before submitting editor changes. It uses Playwright and a local static server:
 
-1. Create, rename, move, and delete tables and fields.
-2. Add primary-key and foreign-key fields and create or remove relationships.
-3. Import a safe sample schema and export SQL, JSON, and PNG.
-4. Create a share URL and confirm that it restores the intended sample diagram.
-5. Check undo/redo, search, and auto-save when those areas are affected.
-6. Refresh the editor and confirm that saved local work behaves as expected.
+1. Install Playwright and Chromium using the commands in the README.
+2. Run the browser regression test: `NODE_PATH="$(npm root -g)" node --test tests/editor.e2e.test.cjs` on Linux/macOS, or set `$env:NODE_PATH = npm root -g` first on PowerShell.
+3. Review the generated screenshots and WebM recording in the artifacts directory.
+4. Perform focused manual checks for interactions not covered by automation, including drag/drop, keyboard shortcuts, field editing, and responsive/mobile layout.
+5. Use only synthetic schemas in tests, screenshots, and share links.
 
 ## Pull request checklist
 
