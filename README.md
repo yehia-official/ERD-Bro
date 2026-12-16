@@ -194,7 +194,8 @@ No framework or runtime package installation is required.
 
 ERD Craft has a dependency-light end-to-end browser check for its core workflow. The test serves the static files locally and uses Playwright with Chromium to exercise:
 
-- SQL import and inferred relationships.
+- SQL import for quoted identifiers, composite keys, and forward references.
+- Dialect-aware `SERIAL` / `UUID` output plus 1:1, 1:M, and M:M relationship handling.
 - SQL, JSON, and PNG exports.
 - Share-link restoration in a separate page.
 - Local auto-save across reloads.
