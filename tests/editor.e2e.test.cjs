@@ -211,6 +211,12 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     await page.locator('#tb-hist button[title="Redo (Ctrl+Y)"]').click();
     await waitForStat(page, '#st-t', 5);
 
+    // Table renaming should update the visible label without breaking the stable internal id.
+    await page.locator('#nd_audit_log button[title="Edit table"]').click();
+    await page.locator('#a-name').fill('audit_events');
+    await page.locator('#m-add-ok').click();
+    assert.equal(await page.locator('#nd_audit_log .node-name').textContent(), 'audit_events');
+
     // Untrusted JSON names and field descriptions must be rendered as text, never HTML.
     const xssPage = await context.newPage();
     xssPage.on('pageerror', error => pageErrors.push(error.message));
