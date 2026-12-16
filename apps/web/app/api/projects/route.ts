@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await auth.supabase
     .from("projects")
-    .select("id,name,created_at,updated_at,project_members(role)")
+    .select("id,name,created_at,updated_at")
     .order("updated_at", { ascending: false });
 
   if (error) {
