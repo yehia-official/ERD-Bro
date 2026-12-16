@@ -171,6 +171,13 @@ export function CollaborativeEditor({
   const [aiBusy, setAiBusy] = useState(false);
   const [inviteUrl, setInviteUrl] = useState("");
   const [inviteBusy, setInviteBusy] = useState(false);
+  const [proposalPreview, setProposalPreview] = useState<{
+    title: string;
+    summary: string;
+    nodes: TableNode[];
+    edges: SchemaEdge[];
+    warnings: string[];
+  } | null>(null);
   const [notice, setNotice] = useState("");
   const readOnly = role === "viewer";
 
@@ -325,15 +332,30 @@ export function CollaborativeEditor({
         }
       }));
 
-      if (!window.confirm("Apply the AI proposal '" + proposal.title + "' to the shared project? This replaces the current diagram for everyone connected.")) return;
-      setNodes(proposedNodes);
-      setEdges(proposedEdges);
-      setNotice(proposal.warnings.length ? "Proposal applied with " + proposal.warnings.length + " review warning(s)." : "AI schema proposal applied to the shared document.");
+      setProposalPreview({
+        title: proposal.title,
+        summary: proposal.summary,
+        nodes: proposedNodes,
+        edges: proposedEdges,
+        warnings: proposal.warnings
+      });
+      setNotice("AI proposal is ready for review. The shared diagram has not changed.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "AI schema generation failed.");
     } finally {
       setAiBusy(false);
     }
+  }
+
+  function applyAiProposal() {
+    if (!proposalPreview || readOnly) return;
+    if (!window.confirm("Apply '" + proposalPreview.title + "' to the shared project? This replaces the current diagram for everyone connected.")) return;
+    setNodes(proposalPreview.nodes);
+    setEdges(proposalPreview.edges);
+    setNotice(proposalPreview.warnings.length
+      ? "Proposal applied with " + proposalPreview.warnings.length + " review warning(s)."
+      : "AI schema proposal applied to the shared document.");
+    setProposalPreview(null);
   }
 
   async function inviteCollaborator() {
@@ -379,6 +401,23 @@ export function CollaborativeEditor({
           <textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} maxLength={6000} minLength={12} disabled={readOnly} />
           <button className="ai-button" disabled={aiBusy || readOnly}>{aiBusy ? "Designing schema…" : "✦ Generate with OpenAI"}</button>
         </form>
+        {proposalPreview && (
+          <div className="ai-proposal-preview">
+            <div className="proposal-heading">PROPOSAL REVIEW <span>{proposalPreview.nodes.length} TABLES</span></div>
+            <b>{proposalPreview.title}</b>
+            <p>{proposalPreview.summary}</p>
+            <div className="proposal-tables">
+              {proposalPreview.nodes.map((node) => (
+                <div key={node.id}><span>▦ {node.data.label}</span><small>{node.data.fields.length} fields</small></div>
+              ))}
+            </div>
+            {proposalPreview.warnings.length > 0 && (
+              <ul>{proposalPreview.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+            )}
+            <button className="ai-button" onClick={applyAiProposal}>Apply to shared canvas</button>
+            <button className="proposal-discard" onClick={() => setProposalPreview(null)}>Discard proposal</button>
+          </div>
+        )}
         <div className="privacy-note"><span>●</span> Server-side AI · scoped project access · 8 requests/minute</div>
         <div className="sidebar-divider" />
         <div className="sidebar-title"><span>PROJECT DATA</span><small>{nodes.length} TABLES</small></div>
