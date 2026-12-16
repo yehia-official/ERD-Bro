@@ -79,13 +79,13 @@ The editor uses a small, dependency-free schema core shared by SQL import, JSON 
 
 ### Import support
 
-The current importer handles common `CREATE TABLE` definitions, including quoted identifiers, nested type parameters such as `DECIMAL(10, 2)`, inline and table-level primary keys, unique constraints, inline and table-level foreign keys, composite key mappings, and references to tables declared later in the file.
+The current importer handles common `CREATE TABLE` definitions, including quoted identifiers, nested type parameters such as `DECIMAL(10, 2)`, inline and table-level primary keys, single-column and composite unique constraints, inline and table-level foreign keys, composite key mappings, and references to tables declared later in the file.
 
 This is a focused schema importer, not a complete vendor SQL parser. It does not currently execute or interpret `ALTER TABLE`, migrations, stored procedures, triggers, check expressions, generated-column expressions, or vendor-specific DDL. Defaults and nullability clauses are not yet preserved in the editor's field model. Review imports before relying on them.
 
 ### Export support
 
-PostgreSQL, MySQL 8, and SQLite SQL output includes table definitions, primary keys, unique fields, indexes marked in the editor, and foreign-key constraints where the relationship contains a field mapping. A manually drawn relationship without a column mapping remains a visual relationship; the export adds a comment rather than inventing a foreign-key column.
+PostgreSQL, MySQL 8, and SQLite SQL output includes table definitions, primary keys, unique fields/constraints, indexes marked in the editor, and foreign-key constraints where the relationship contains a field mapping. PostgreSQL and MySQL FK constraints are emitted after table creation so child tables can appear before their parents in the source file. A manually drawn relationship without a column mapping remains a visual relationship; the export adds a comment rather than inventing a foreign-key column.
 
 ### Input limits and safety
 
