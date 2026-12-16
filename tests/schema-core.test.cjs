@@ -74,6 +74,50 @@ test('exports mapped relationships as actual foreign-key constraints in each dia
   assert.ok(postgres.includes('"email" TEXT UNIQUE'));
 });
 
+test('preserves composite UNIQUE constraints as a group', () => {
+  const schema = Core.parseSQL([
+    'CREATE TABLE account (',
+    ' id INTEGER PRIMARY KEY,',
+    ' tenant_id INTEGER NOT NULL,',
+    ' email TEXT NOT NULL,',
+    ' CONSTRAINT uq_tenant_email UNIQUE (tenant_id, email)',
+    ');'
+  ].join('\\n'));
+
+  const account = schema.tables[0];
+  assert.deepEqual(account.uniqueConstraints, [['tenant_id', 'email']]);
+  assert.equal(account.fields.find(field => field.n === 'tenant_id').k, '');
+  assert.equal(account.fields.find(field => field.n === 'email').k, '');
+  const sql = Core.buildSQL(schema, 'postgres');
+  assert.ok(sql.includes('UNIQUE ("tenant_id", "email")'));
+  assert.doesNotMatch(sql, /"tenant_id" INTEGER UNIQUE/);
+  assert.doesNotMatch(sql, /"email" TEXT UNIQUE/);
+});
+
+test('defers PostgreSQL and MySQL foreign keys until all referenced tables exist', () => {
+  const schema = Core.parseSQL([
+    'CREATE TABLE purchase_item (',
+    ' id INTEGER PRIMARY KEY,',
+    ' purchase_id INTEGER REFERENCES purchase(id)',
+    ');',
+    'CREATE TABLE purchase (id INTEGER PRIMARY KEY);'
+  ].join('\\n'));
+
+  for (const dialect of ['postgres', 'mysql']) {
+    const sql = Core.buildSQL(schema, dialect);
+    const childCreate = sql.indexOf('CREATE TABLE ' + (dialect === 'mysql' ? '`purchase_item`' : '"purchase_item"'));
+    const parentCreate = sql.indexOf('CREATE TABLE ' + (dialect === 'mysql' ? '`purchase`' : '"purchase"'));
+    const fk = sql.indexOf('ALTER TABLE ' + (dialect === 'mysql' ? '`purchase_item`' : '"purchase_item"'));
+    assert.ok(childCreate >= 0 && parentCreate > childCreate);
+    assert.ok(fk > parentCreate, dialect + ' FK should be added after all CREATE TABLE statements');
+    assert.match(sql.slice(fk), /FOREIGN KEY/);
+  }
+
+  const sqlite = Core.buildSQL(schema, 'sqlite');
+  assert.ok(sqlite.includes('FOREIGN KEY ("purchase_id") REFERENCES "purchase" ("id")'));
+  assert.doesNotMatch(sqlite, /ALTER TABLE/);
+});
+
 test('normalizes unsafe identifiers and preserves imported names as plain data', () => {
   const dangerousName = '<img src=x onerror="window.__erdcraftXss=1">';
   const schema = Core.normalizeSchema({
