@@ -1602,10 +1602,36 @@ function confirmAdd(){
 }
 function confirmEdit(id){
   const n=nodes.find(x=>x.id===id);if(!n)return;
-  n.fields=getFields();
+  const nextName=document.getElementById('a-name').value.trim();
+  if(!nextName)return alert('Enter a table name.');
+  if(nextName.length>128)return alert('Table names are limited to 128 characters.');
+  if(nodes.some(item=>item.id!==id&&item.name.toLowerCase()===nextName.toLowerCase())){
+    return alert('Another table already uses this name.');
+  }
+
+  const oldFields=n.fields||[];
+  const nextFields=getFields();
+  const nextNames=new Set(nextFields.map(field=>field.n.toLowerCase()));
+  const requiredMappings=[];
+  edges.forEach(relation=>{
+    if(relation.from===id)(relation.fromFields||[]).forEach(name=>requiredMappings.push(name));
+    if(relation.to===id)(relation.toFields||[]).forEach(name=>requiredMappings.push(name));
+  });
+  const removedMapped=requiredMappings.find(name=>!nextNames.has(name.toLowerCase()));
+  if(removedMapped){
+    return alert('The field "'+removedMapped+'" is used by a relationship. Remove or remap that relationship before deleting or renaming the field.');
+  }
+
+  n.name=nextName;
+  n.badge=document.getElementById('a-badge').value;
+  n.ico=ICO[n.badge]||'📄';
+  n.fields=nextFields;
+  n.uniqueConstraints=(n.uniqueConstraints||[]).filter(group=>
+    group.every(name=>nextNames.has(name.toLowerCase()))
+  );
+
   const el=gEl(id);if(el)el.remove();
   buildNode(n);renderEdges();snapshot();closeM('m-add');
-  // reset
   document.getElementById('m-add-ok').onclick=confirmAdd;
 }
 
@@ -1653,13 +1679,24 @@ function parseSQL(){
       toast('All imported tables already exist.');
       return;
     }
-    const allIds=new Set([...nodes.map(item=>item.id),...imported.map(item=>item.id)]);
+    const finalNodes=[...nodes,...imported];
+    const finalById=new Map(finalNodes.map(item=>[item.id,item]));
     const incoming=parsed.relations.map(relation=>({
       ...relation,
       id:'e_'+(eCtr++),
       from:idMap.get(relation.from)||relation.from,
       to:idMap.get(relation.to)||relation.to
-    })).filter(relation=>allIds.has(relation.from)&&allIds.has(relation.to));
+    })).filter(relation=>{
+      const parent=finalById.get(relation.from);
+      const child=finalById.get(relation.to);
+      if(!parent||!child)return false;
+      const parentFields=new Set(parent.fields.map(field=>field.n.toLowerCase()));
+      const childFields=new Set(child.fields.map(field=>field.n.toLowerCase()));
+      const valid=(relation.fromFields||[]).every(name=>parentFields.has(name.toLowerCase()))&&
+        (relation.toFields||[]).every(name=>childFields.has(name.toLowerCase()));
+      if(!valid)parsed.warnings.push('Skipped a relationship to an existing table because its mapped fields do not match the current schema.');
+      return valid;
+    });
     const currentKeys=new Set(edges.map(relation=>relation.from+'|'+relation.to+'|'+(relation.fromFields||[]).join(',')+'|'+(relation.toFields||[]).join(',')));
     incoming.forEach(relation=>{
       const key=relation.from+'|'+relation.to+'|'+(relation.fromFields||[]).join(',')+'|'+(relation.toFields||[]).join(',');
@@ -1668,8 +1705,11 @@ function parseSQL(){
     nodes.push(...imported);
     imported.forEach(buildNode);
     renderEdges();updateStats();updateEmptyHint();snapshot();closeM('m-sql');
-    const warningText=parsed.warnings.length?' '+parsed.warnings.length+' item(s) need manual review.':'';
-    toast('✓ Imported '+imported.length+' table(s).'+warningText,3200);
+    if(parsed.warnings.length){
+      alert('Import completed with '+parsed.warnings.length+' warning(s):\n\n'+parsed.warnings.join('\n'));
+    }else{
+      toast('✓ Imported '+imported.length+' table(s).',2400);
+    }
     setTimeout(fitAll,200);
   }catch(error){
     alert('SQL import failed: '+error.message);
