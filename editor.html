@@ -1391,14 +1391,18 @@ function applyData(d){
 let saveTimer=null;
 function triggerSave(){
   clearTimeout(saveTimer);
+  if(typeof setWorkspaceSaveState==='function')setWorkspaceSaveState('Saving locally…','saving');
   saveTimer=setTimeout(()=>{
     try{
       const d=getExportData();
       localStorage.setItem('erdcraft_schema',JSON.stringify(d));
       const now=new Date();
-      document.getElementById('st-s').textContent=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0');
+      const stamp=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0');
+      document.getElementById('st-s').textContent=stamp;
+      if(typeof setWorkspaceSaveState==='function')setWorkspaceSaveState('Saved at '+stamp,'saved');
     }catch(error){
       console.warn('ERD Craft could not save this schema locally:',error);
+      if(typeof setWorkspaceSaveState==='function')setWorkspaceSaveState('Local save unavailable','error');
       toast('Local save failed. Export JSON to keep a copy.',3200);
     }
   },1500);
@@ -2558,6 +2562,7 @@ function toast(msg,dur=1600){
 function updateStats(){
   document.getElementById('st-t').textContent=nodes.length;
   document.getElementById('st-e').textContent=edges.length;
+  if(typeof refreshWorkspacePanels==='function')refreshWorkspacePanels();
 }
 
 // ══════════════════════════════════════════════════════════
@@ -3063,6 +3068,447 @@ window.addEventListener('keydown',e=>{
 
 window.addEventListener('resize',()=>{drawGrid();renderMM();});
 window.addEventListener('DOMContentLoaded',()=>{bindOverlays();init();});
+</script>
+<script>
+
+/* ═══════════════════════════════════════════════════════════════
+   WORKSPACE EXPERIENCE
+   - Local, deterministic analysis only (no cloud AI or database).
+   - SQL is imported through the existing validated schema core.
+   - Mock records are synthetic previews and never persisted.
+═══════════════════════════════════════════════════════════════ */
+let wsSelectedTable=null;
+let wsLastDiagnostics=null;
+
+function wsText(tag,className,text){
+  const el=document.createElement(tag);
+  if(className)el.className=className;
+  if(text!==undefined)el.textContent=text;
+  return el;
+}
+
+function initWorkspace(){
+  const controls=document.getElementById('canvas-controls');
+  ['tb-mode','tb-view','tb-edge','tb-add','tb-hist','tb-imp','tb-exp','tb-tools'].forEach(id=>{
+    const group=document.getElementById(id);
+    if(group)controls.appendChild(group);
+  });
+  const modePill=document.getElementById('mode-pill');
+  if(modePill)controls.appendChild(modePill);
+
+  const map=document.getElementById('minimap');
+  const mapSlot=document.getElementById('workspace-minimap-slot');
+  if(map&&mapSlot)mapSlot.appendChild(map);
+
+  if(nodes.length)refreshWorkspaceCode();
+  refreshWorkspacePanels();
+  setWorkspaceSaveState('Local-first · ready','saved');
+}
+
+function showWorkspaceTab(tab){
+  const allowed=['code','prompt','explorer','migration'];
+  if(!allowed.includes(tab))return;
+  allowed.forEach(name=>{
+    const button=document.getElementById('ws-tab-'+name);
+    const view=document.getElementById('ws-view-'+name);
+    const active=name===tab;
+    if(button){button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));}
+    if(view){view.classList.toggle('active',active);view.hidden=!active;}
+  });
+  if(tab==='explorer')renderWorkspaceExplorer();
+  if(tab==='migration')refreshWorkspaceDdl();
+  if(tab==='code'&&nodes.length)refreshWorkspaceCode(false);
+}
+
+function workspaceCommand(action){
+  if(action==='assistant'){
+    showWorkspaceTab('prompt');
+    if(document.getElementById('ws-brief').value.trim())analyzeBrief();
+    else runWorkspaceAnalysis();
+    return;
+  }
+  if(action==='code'){
+    showWorkspaceTab('code');
+    if(nodes.length)refreshWorkspaceCode();
+    return;
+  }
+  if(action==='mock'){
+    showWorkspaceTab('explorer');
+    if(nodes.length&&!wsSelectedTable)wsSelectedTable=nodes[0].id;
+    renderWorkspaceExplorer();
+    if(nodes.length)generateWorkspaceMockData();
+    return;
+  }
+  if(action==='analysis'){
+    showWorkspaceTab('prompt');
+    runWorkspaceAnalysis();
+    return;
+  }
+  if(action==='share'){
+    shareURL();
+    toast('Share link created. It contains a portable copy of this schema.',3200);
+    return;
+  }
+  if(action==='export'){
+    exportSQL();
+    return;
+  }
+  if(action==='migration'){
+    showWorkspaceTab('migration');
+  }
+}
+
+function addPromptTag(value){
+  const input=document.getElementById('ws-brief');
+  const current=input.value.trim();
+  input.value=current?(current.replace(/[.,; ]+$/,'')+', '+value.toLowerCase()):value;
+  input.focus();
+}
+
+function refreshWorkspaceCode(showToast){
+  const input=document.getElementById('ws-code-editor');
+  if(!input||!nodes.length)return;
+  try{
+    input.value=ERDCraftCore.buildSQL(getExportData(),'postgres').trimEnd();
+    if(showToast!==false)toast('SQL source refreshed from the current diagram.');
+  }catch(error){
+    toast('Could not refresh SQL source: '+error.message,3200);
+  }
+}
+
+function applyWorkspaceCode(){
+  const source=document.getElementById('ws-code-editor').value;
+  let parsed;
+  try{
+    parsed=ERDCraftCore.parseSQL(source);
+  }catch(error){
+    alert('Schema import failed: '+error.message);
+    return;
+  }
+  const warningMessage=parsed.warnings.length
+    ?'\n\nThe importer reported '+parsed.warnings.length+' warning(s):\n• '+parsed.warnings.join('\n• ')
+    :'';
+  if(nodes.length&&!confirm('Replace the current diagram with '+parsed.tables.length+' imported table(s)? Your current canvas will be replaced.'+warningMessage))return;
+  try{
+    applyData(parsed);
+    snapshot();
+    triggerSave();
+    fitAll();
+    renderWorkspacePanels();
+    toast('Schema synced: '+nodes.length+' tables and '+edges.length+' relationships.',3200);
+    if(parsed.warnings.length)alert('Import completed with warnings:\n\n'+parsed.warnings.join('\n'));
+  }catch(error){
+    alert('Could not apply the schema: '+error.message);
+  }
+}
+
+function wsCountFields(){
+  return nodes.reduce((sum,table)=>sum+(Array.isArray(table.fields)?table.fields.length:0),0);
+}
+
+function wsHasCycle(){
+  const adjacency=new Map(nodes.map(table=>[table.id,[]]));
+  edges.forEach(edge=>{
+    if(adjacency.has(edge.from)&&adjacency.has(edge.to))adjacency.get(edge.from).push(edge.to);
+  });
+  const visiting=new Set(),visited=new Set();
+  function visit(id){
+    if(visiting.has(id))return true;
+    if(visited.has(id))return false;
+    visiting.add(id);
+    for(const next of adjacency.get(id)||[])if(visit(next))return true;
+    visiting.delete(id);visited.add(id);return false;
+  }
+  for(const table of nodes)if(visit(table.id))return true;
+  return false;
+}
+
+function getWorkspaceDiagnostics(){
+  const missingPrimary=nodes.filter(table=>!table.fields.some(field=>field.k==='PK'));
+  const unmapped=edges.filter(edge=>edge.type!=='mm'&&(!edge.fromFields?.length||edge.fromFields.length!==edge.toFields?.length));
+  const manyToMany=edges.filter(edge=>edge.type==='mm');
+  const mapped=edges.filter(edge=>edge.type!=='mm'&&edge.fromFields?.length&&edge.fromFields.length===edge.toFields?.length);
+  const indexes=nodes.reduce((sum,table)=>sum+table.fields.filter(field=>field.k==='IDX').length,0);
+  const uniqueCount=nodes.reduce((sum,table)=>sum+(table.uniqueConstraints||[]).length+table.fields.filter(field=>field.k==='UK').length,0);
+  const cycle=nodes.length>0&&wsHasCycle();
+  const score=nodes.length
+    ?Math.max(0,Math.min(100,100-missingPrimary.length*12-unmapped.length*5-manyToMany.length*3-(cycle?8:0)))
+    :null;
+
+  const findings=[];
+  if(!nodes.length)findings.push({level:'info',title:'Start with a schema',detail:'Import CREATE TABLE SQL, open a template, or add a table to begin.'});
+  if(missingPrimary.length)findings.push({level:'warning',title:'Primary keys need review',detail:missingPrimary.map(table=>table.name).join(', ')+' '+(missingPrimary.length===1?'has':'have')+' no field marked as a primary key.'});
+  if(unmapped.length)findings.push({level:'warning',title:'Some links are visual only',detail:unmapped.length+' relationship(s) do not have a complete column mapping, so they cannot become SQL foreign-key constraints.'});
+  if(manyToMany.length)findings.push({level:'info',title:'Many-to-many links need junction tables',detail:manyToMany.length+' many-to-many relationship(s) are diagram-only until represented with junction tables.'});
+  if(cycle)findings.push({level:'warning',title:'Relationship cycle detected',detail:'The directed relationship graph contains a cycle. Review the path before using generated DDL.'});
+  if(nodes.length&&!findings.length)findings.push({level:'success',title:'Core structure looks consistent',detail:'Every table has a primary key and every non-M:N relationship has a column mapping.'});
+  return {score,missingPrimary,unmapped,manyToMany,mapped,indexes,uniqueCount,cycle,findings};
+}
+
+function renderWorkspaceHealth(){
+  const data=getWorkspaceDiagnostics();
+  wsLastDiagnostics=data;
+  const score=document.getElementById('ws-health-score');
+  const ring=document.getElementById('ws-health-ring');
+  const title=document.getElementById('ws-health-title');
+  const summary=document.getElementById('ws-health-summary');
+  const label=document.getElementById('ws-health-label');
+  const actionLabel=document.getElementById('ws-action-health');
+  if(data.score===null){
+    score.textContent='—';
+    ring.style.borderColor='#2b4357';
+    title.textContent='Awaiting schema';
+    summary.textContent='Add or import tables to inspect keys and relationships.';
+    label.textContent='NOT ANALYZED';
+    actionLabel.textContent='No schema loaded';
+  }else{
+    score.textContent=String(data.score);
+    ring.style.borderColor=data.score>=85?'#5eead4':data.score>=65?'#fbbf24':'#fb7185';
+    title.textContent=data.score>=85?'Healthy structure':data.score>=65?'Needs a review':'Action required';
+    summary.textContent=data.findings.filter(item=>item.level==='warning').length
+      ?data.findings.filter(item=>item.level==='warning').length+' issue(s) deserve attention.'
+      :'No structural warnings from the current local checks.';
+    label.textContent=data.score>=85?'GOOD':data.score>=65?'REVIEW':'ISSUES';
+    actionLabel.textContent=data.score+'/100 · '+data.findings.filter(item=>item.level==='warning').length+' warning(s)';
+  }
+  document.getElementById('ws-health-pk').textContent=nodes.length-data.missingPrimary.length;
+  document.getElementById('ws-health-fk').textContent=data.mapped.length;
+  document.getElementById('ws-health-index').textContent=data.indexes;
+}
+
+function renderAssistantResults(items){
+  const target=document.getElementById('ws-assistant-results');
+  target.replaceChildren();
+  items.forEach(item=>{
+    const card=wsText('article','ws-assistant-item');
+    card.appendChild(wsText('strong','',item.title));
+    card.appendChild(wsText('p','',item.detail));
+    if(item.action){
+      const button=wsText('button','',item.action.label);
+      button.type='button';
+      button.addEventListener('click',item.action.run);
+      card.appendChild(button);
+    }
+    target.appendChild(card);
+  });
+  if(!items.length)target.appendChild(wsText('div','ws-empty-state','No recommendations right now.'));
+}
+
+function runWorkspaceAnalysis(){
+  const data=getWorkspaceDiagnostics();
+  renderAssistantResults(data.findings.map(item=>({
+    title:item.title,
+    detail:item.detail
+  })));
+  showWorkspaceTab('prompt');
+  toast('Local visual analysis complete. No schema data was uploaded.',2600);
+}
+
+function analyzeBrief(){
+  const brief=document.getElementById('ws-brief').value.trim();
+  if(!brief){
+    showWorkspaceTab('prompt');
+    renderAssistantResults([{title:'Describe the system first',detail:'Add a short product brief above. The local assistant will identify possible entities and point out schema design considerations.'}]);
+    return;
+  }
+  const lower=brief.toLowerCase();
+  let entities=[];
+  let rationale='';
+  if(/school|student|education|course|classroom|teacher/.test(lower)){
+    entities=['students','instructors','courses','enrollments'];
+    rationale='Keep enrollments as a junction entity so each student can join multiple courses and each course can contain multiple students.';
+  }else if(/game|gaming|player|achievement|platform/.test(lower)){
+    entities=['users','developers','games','platforms','achievements','user_library'];
+    rationale='Use junction tables for many-to-many concepts such as games ↔ platforms and users ↔ achievements.';
+  }else if(/shop|store|commerce|order|product|payment/.test(lower)){
+    entities=['customers','products','orders','order_items','payments'];
+    rationale='Keep order_items separate from orders and products so quantity and captured item price can be stored per order.';
+  }else if(/event|ticket|booking|venue/.test(lower)){
+    entities=['users','events','venues','tickets','bookings'];
+    rationale='Separate event inventory from booking records, and make ticket or booking state explicit.';
+  }else{
+    entities=['users or actors','core resources','relationship records','audit events'];
+    rationale='Start with the people or systems involved, the core resource being managed, and the records that connect them.';
+  }
+  const items=[{
+    title:'Brief reviewed locally',
+    detail:'Detected '+entities.length+' candidate entity types from your description: '+entities.join(', ')+'. These are suggestions only; no tables were created.'
+  },{
+    title:'Suggested modeling approach',
+    detail:rationale
+  }];
+  const diagnostics=getWorkspaceDiagnostics();
+  diagnostics.findings.forEach(item=>items.push({title:item.title,detail:item.detail}));
+  renderAssistantResults(items);
+  showWorkspaceTab('prompt');
+  toast('Brief analyzed locally. Review the suggested entities before modeling.',3000);
+}
+
+function renderWorkspaceExplorer(){
+  const list=document.getElementById('ws-table-list');
+  const count=document.getElementById('ws-explorer-count');
+  count.textContent=nodes.length+' TABLE'+(nodes.length===1?'':'S');
+  list.replaceChildren();
+  if(!nodes.length){
+    list.appendChild(wsText('div','ws-empty-state','Import SQL or add a table to explore the model.'));
+    document.getElementById('ws-mock-preview').replaceChildren(wsText('div','ws-empty-state','Choose a table and generate a local sample.'));
+    return;
+  }
+  if(!nodes.some(table=>table.id===wsSelectedTable))wsSelectedTable=nodes[0].id;
+  nodes.forEach(table=>{
+    const button=wsText('button','ws-table-item');
+    button.type='button';
+    button.classList.toggle('active',table.id===wsSelectedTable);
+    button.appendChild(wsText('i','',table.ico||'▦'));
+    button.appendChild(wsText('b','',table.name));
+    button.appendChild(wsText('span','',table.fields.length+' fields'));
+    button.addEventListener('click',()=>{
+      wsSelectedTable=table.id;
+      renderWorkspaceExplorer();
+      jumpTo(table.id);
+    });
+    list.appendChild(button);
+  });
+}
+
+function mockPrimitive(field,row,table){
+  const name=field.n.toLowerCase();
+  const type=String(field.t||'').toLowerCase();
+  const n=String(row+1).padStart(3,'0');
+  if(/password|secret|token|credential|private/.test(name))return '[redacted demo]';
+  if(/uuid/.test(type))return '00000000-0000-4000-8000-'+String(row+1).padStart(12,'0');
+  if(/bool/.test(type)||/is_|has_|enabled|active/.test(name))return row%2===0;
+  if(/int|serial|bigint|smallint/.test(type))return row+1;
+  if(/decimal|numeric|float|double|real/.test(type)||/amount|price|total|cost/.test(name))return Number((19.99+row*3.5).toFixed(2));
+  if(/json/.test(type)||/metadata|attributes/.test(name))return {sample:true,index:row+1};
+  if(/timestamp|datetime/.test(type))return '2026-01-'+String((row%28)+1).padStart(2,'0')+'T09:00:00Z';
+  if(/\bdate\b/.test(type))return '2026-01-'+String((row%28)+1).padStart(2,'0');
+  if(/email/.test(name))return 'learner'+n+'@example.test';
+  if(/username|handle/.test(name))return 'member_'+n;
+  if(/name/.test(name))return (name.includes('course')?'Course ':'Sample Member ')+(row+1);
+  if(/title/.test(name))return (table.name.replace(/[_-]/g,' ')+' example '+(row+1));
+  if(/url|website/.test(name))return 'https://example.test/'+table.name+'/'+(row+1);
+  if(/description|content|body/.test(name))return 'Synthetic example text '+(row+1);
+  if(/id$/.test(name)&&field.k==='PK')return row+1;
+  return 'sample_'+n;
+}
+
+function mockFieldValue(field,row,table){
+  if(field.k==='FK'){
+    const relation=edges.find(edge=>edge.to===table.id&&(edge.toFields||[]).includes(field.n));
+    if(relation){
+      const parent=nodes.find(item=>item.id===relation.from);
+      const index=relation.toFields.indexOf(field.n);
+      const parentField=parent?.fields.find(item=>item.n===relation.fromFields[index]);
+      if(parent&&parentField)return mockPrimitive(parentField,row%3,parent);
+    }
+  }
+  return mockPrimitive(field,row,table);
+}
+
+function generateWorkspaceMockData(){
+  const table=nodes.find(item=>item.id===wsSelectedTable);
+  const target=document.getElementById('ws-mock-preview');
+  target.replaceChildren();
+  if(!table){
+    target.appendChild(wsText('div','ws-empty-state','Choose a table first.'));
+    return;
+  }
+  const count=Math.max(1,Math.min(10,Number(document.getElementById('ws-mock-count').value)||5));
+  if(!table.fields.length){
+    target.appendChild(wsText('div','ws-empty-state','This table has no fields to preview.'));
+    return;
+  }
+  const tableElement=document.createElement('table');
+  const head=document.createElement('thead');
+  const headerRow=document.createElement('tr');
+  table.fields.forEach(field=>headerRow.appendChild(wsText('th','',field.n)));
+  head.appendChild(headerRow);
+  tableElement.appendChild(head);
+  const body=document.createElement('tbody');
+  for(let row=0;row<count;row++){
+    const tr=document.createElement('tr');
+    table.fields.forEach(field=>{
+      const value=mockFieldValue(field,row,table);
+      tr.appendChild(wsText('td','',typeof value==='object'?JSON.stringify(value):String(value)));
+    });
+    body.appendChild(tr);
+  }
+  tableElement.appendChild(body);
+  target.appendChild(tableElement);
+  toast(count+' synthetic preview row(s) generated for '+table.name+'.',2400);
+}
+
+function refreshWorkspaceDdl(){
+  const dialect=document.getElementById('ws-dialect').value;
+  const output=document.getElementById('ws-ddl-preview');
+  const terminal=document.getElementById('ws-terminal-output');
+  const status=document.getElementById('ws-terminal-status');
+  try{
+    const sql=ERDCraftCore.buildSQL(getExportData(),dialect);
+    output.value=sql;
+    terminal.textContent=sql.split('\n').slice(0,5).join('\n')+(sql.split('\n').length>5?'\n…':'');
+    status.textContent=nodes.length?dialect.toUpperCase()+' DDL generated · not executed':'Waiting for tables';
+  }catch(error){
+    output.value='';
+    terminal.textContent='-- DDL generation error\n'+error.message;
+    status.textContent='Review schema before export';
+  }
+}
+
+async function copyWorkspaceDdl(){
+  const value=document.getElementById('ws-ddl-preview').value;
+  if(!value)return toast('There is no SQL output to copy.');
+  try{
+    await navigator.clipboard.writeText(value);
+    toast('SQL copied to clipboard.');
+  }catch(error){
+    const input=document.getElementById('ws-ddl-preview');
+    input.focus();input.select();
+    toast('Select the SQL and copy it manually.');
+  }
+}
+
+function downloadWorkspaceDdl(){
+  const value=document.getElementById('ws-ddl-preview').value;
+  if(!value)return toast('There is no SQL output to download.');
+  const dialect=document.getElementById('ws-dialect').value;
+  const blob=new Blob([value],{type:'text/sql;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const anchor=document.createElement('a');
+  anchor.href=url;anchor.download='erdcraft-'+dialect+'-schema.sql';
+  document.body.appendChild(anchor);anchor.click();anchor.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function refreshWorkspaceStatus(){
+  const fieldCount=wsCountFields();
+  document.getElementById('ws-status-project').textContent=document.getElementById('ws-project-name').textContent;
+  document.getElementById('ws-status-metrics').textContent=nodes.length+' tables · '+fieldCount+' fields · '+edges.length+' relationships';
+  document.getElementById('ws-status-save').textContent=document.getElementById('st-s').textContent==='—'?'Local-first · ready':'Local save · '+document.getElementById('st-s').textContent;
+}
+
+function setWorkspaceSaveState(message,state){
+  const target=document.getElementById('ws-sync-state');
+  const status=document.getElementById('ws-status-save');
+  if(target){
+    target.lastChild.textContent=' '+message;
+    target.classList.toggle('ws-saving',state==='saving');
+    target.classList.toggle('ws-save-error',state==='error');
+  }
+  if(status)status.textContent=message;
+}
+
+function refreshWorkspacePanels(){
+  if(!document.getElementById('ws-health-score'))return;
+  renderWorkspaceHealth();
+  renderWorkspaceExplorer();
+  refreshWorkspaceDdl();
+  refreshWorkspaceStatus();
+}
+
+window.addEventListener('DOMContentLoaded',initWorkspace);
+
 </script>
 </body>
 </html>
