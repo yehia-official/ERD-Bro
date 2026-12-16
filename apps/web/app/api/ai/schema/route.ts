@@ -91,6 +91,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Provide a valid project ID and a schema brief of 12–6000 characters." }, { status: 400 });
   }
 
+  const schemaPayload = input.data.existingSchema ?? null;
+  const schemaBytes = Buffer.byteLength(JSON.stringify(schemaPayload));
+  if (schemaBytes > 120_000) {
+    return NextResponse.json({ error: "The current schema is too large to send for AI review. Reduce the project or omit its existing model." }, { status: 413 });
+  }
+
   const { data: membership, error: membershipError } = await auth.supabase
     .from("project_members")
     .select("role")
