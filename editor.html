@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ERD Craft — Editor</title>
+<title>ERD Craft — Local-first Visual Schema Workspace</title>
+<meta name="description" content="Model database schemas visually, inspect relationships, generate SQL DDL, and preview synthetic data in a local-first browser workspace.">
+<meta name="theme-color" content="#080c14">
+<meta name="color-scheme" content="dark">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap');
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -608,6 +611,25 @@ body{background-image:radial-gradient(ellipse at 57% 42%,rgba(38,67,102,.16),tra
 }
 #ws-code-editor:focus,.ws-ddl-preview:focus{border-color:rgba(96,165,250,.5);}
 .ws-code-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+
+.ws-brand-stack{display:flex;flex-direction:column;gap:2px;}
+.ws-brand-stack>small{font:7px 'IBM Plex Mono',monospace;color:#8093ac;letter-spacing:.01em;}
+.ws-editor-shell{
+  display:grid;grid-template-columns:28px minmax(0,1fr);height:240px;width:100%;
+  overflow:hidden;border:1px solid var(--ws-border);border-radius:7px;background:#070d17;
+}
+.ws-code-gutter{
+  padding:10px 6px 10px 0;overflow:hidden;white-space:pre;text-align:right;user-select:none;
+  border-right:1px solid rgba(139,164,195,.13);background:#0a1320;color:#536783;
+  font:8px/1.7 'IBM Plex Mono',monospace;
+}
+#ws-code-editor{
+  height:240px;min-width:0;resize:vertical;padding:10px;
+  border:0;border-radius:0;background:transparent;color:#b8d8cb;
+  font:8px/1.7 'IBM Plex Mono',monospace;tab-size:2;white-space:pre;overflow:auto;
+}
+#ws-code-editor:focus{outline:0;box-shadow:inset 0 0 0 1px rgba(96,165,250,.35);}
+
 .ws-code-actions .ws-primary-btn{flex:1;}
 .ws-code-actions .ws-secondary-btn{flex:1;}
 .ws-assistant-intro{margin:6px 0 10px;color:var(--ws-muted);font:8px/1.6 'IBM Plex Mono',monospace;}
@@ -767,7 +789,7 @@ body{background-image:radial-gradient(ellipse at 57% 42%,rgba(38,67,102,.16),tra
 <div id="toolbar">
   <a href="index.html" class="tb-brand">
     <div class="tb-logo">E</div>
-    <span class="tb-name">ERD<span>Craft</span></span>
+    <span class="ws-brand-stack"><span class="tb-name">ERD<span>Craft</span></span><small>The local-first schema architect</small></span>
   </a>
 
   <div class="ws-project">
@@ -956,7 +978,9 @@ body{background-image:radial-gradient(ellipse at 57% 42%,rgba(38,67,102,.16),tra
 
   <section class="ws-view active" id="ws-view-code" role="tabpanel" aria-labelledby="ws-tab-code">
     <div class="ws-view-heading"><b>Schema source</b><span>SQL · CREATE TABLE</span></div>
-    <textarea id="ws-code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SQL schema source" placeholder="Paste supported CREATE TABLE statements here…">CREATE TABLE students (
+    <div class="ws-editor-shell">
+      <div id="ws-code-gutter" class="ws-code-gutter" aria-hidden="true">1</div>
+      <textarea id="ws-code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SQL schema source" placeholder="Paste supported CREATE TABLE statements here…" oninput="updateWorkspaceLineNumbers()" onscroll="syncWorkspaceCodeScroll()">CREATE TABLE students (
   id UUID PRIMARY KEY,
   full_name VARCHAR(120) NOT NULL,
   email VARCHAR(255) UNIQUE NOT NULL,
@@ -975,6 +999,7 @@ CREATE TABLE enrollments (
   enrolled_at TIMESTAMP,
   PRIMARY KEY (student_id, course_id)
 );</textarea>
+    </div>
     <div class="ws-code-actions">
       <button type="button" class="ws-primary-btn" onclick="applyWorkspaceCode()">↻ Sync &amp; propagate</button>
       <button type="button" class="ws-secondary-btn" onclick="refreshWorkspaceCode()">Refresh from canvas</button>
@@ -3104,6 +3129,7 @@ function initWorkspace(){
   if(map&&mapSlot)mapSlot.appendChild(map);
 
   if(nodes.length)refreshWorkspaceCode();
+  updateWorkspaceLineNumbers();
   refreshWorkspacePanels();
   setWorkspaceSaveState('Local-first · ready','saved');
 }
@@ -3167,11 +3193,26 @@ function addPromptTag(value){
   input.focus();
 }
 
+function updateWorkspaceLineNumbers(){
+  const input=document.getElementById('ws-code-editor');
+  const gutter=document.getElementById('ws-code-gutter');
+  if(!input||!gutter)return;
+  const lineCount=Math.max(1,input.value.split('\n').length);
+  gutter.textContent=Array.from({length:lineCount},(_,index)=>String(index+1)).join('\n');
+  syncWorkspaceCodeScroll();
+}
+function syncWorkspaceCodeScroll(){
+  const input=document.getElementById('ws-code-editor');
+  const gutter=document.getElementById('ws-code-gutter');
+  if(input&&gutter)gutter.scrollTop=input.scrollTop;
+}
+
 function refreshWorkspaceCode(showToast){
   const input=document.getElementById('ws-code-editor');
   if(!input||!nodes.length)return;
   try{
     input.value=ERDCraftCore.buildSQL(getExportData(),'postgres').trimEnd();
+    updateWorkspaceLineNumbers();
     if(showToast!==false)toast('SQL source refreshed from the current diagram.');
   }catch(error){
     toast('Could not refresh SQL source: '+error.message,3200);
