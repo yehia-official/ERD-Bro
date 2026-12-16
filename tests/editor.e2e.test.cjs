@@ -293,8 +293,8 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     ].join('\n');
     await workspacePage.locator('#ws-code-editor').fill(schoolSql);
     assert.equal(
-      await workspacePage.locator('#ws-code-gutter').textContent().then(value => value.split('\\n').length),
-      schoolSql.split('\\n').length,
+      await workspacePage.locator('#ws-code-gutter').textContent().then(value => value.split('\n').length),
+      schoolSql.split('\n').length,
       'the SQL editor line gutter should track real source lines'
     );
     await workspacePage.screenshot({
