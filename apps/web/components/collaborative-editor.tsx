@@ -1,0 +1,354 @@
+"use client";
+
+import {
+  addEdge,
+  applyEdgeChanges,
+  applyNodeChanges,
+  Background,
+  Controls,
+  MiniMap,
+  Panel,
+  ReactFlow,
+  type Connection,
+  type Edge,
+  type EdgeChange,
+  type Node,
+  type NodeChange
+} from "@xyflow/react";
+import { HocuspocusProvider } from "@hocuspocus/provider";
+import * as Y from "yjs";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+type TableData = { label: string; fields: string[] };
+type TableNode = Node<TableData, "default">;
+type ProjectRole = "owner" | "editor" | "viewer";
+type Collaborator = { id: string; name: string; color: string };
+
+const collaborationUrl = process.env.NEXT_PUBLIC_COLLABORATION_URL || "ws://localhost:1234";
+const starterNodes: TableNode[] = [
+  { id: "users", type: "default", position: { x: 120, y: 120 }, data: { label: "users", fields: ["id · UUID · PK", "email · TEXT · UNIQUE", "created_at · TIMESTAMP"] } },
+  { id: "projects", type: "default", position: { x: 520, y: 120 }, data: { label: "projects", fields: ["id · UUID · PK", "owner_id · UUID · FK", "name · TEXT"] } }
+];
+const starterEdges: Edge[] = [
+  { id: "users-projects", source: "users", target: "projects", label: "owns · 1:M", type: "smoothstep", animated: true }
+];
+
+function readRecord(record: Y.Map<unknown>, id: string): TableNode {
+  const fields = String(record.get("fields") || "[]");
+  let parsedFields: string[] = [];
+  try { parsedFields = JSON.parse(fields) as string[]; } catch { parsedFields = []; }
+  return {
+    id,
+    type: "default",
+    position: { x: Number(record.get("x") || 0), y: Number(record.get("y") || 0) },
+    data: { label: String(record.get("label") || "table"), fields: parsedFields }
+  };
+}
+
+function readEdge(record: Y.Map<unknown>, id: string): Edge {
+  return {
+    id,
+    source: String(record.get("source") || ""),
+    target: String(record.get("target") || ""),
+    label: String(record.get("label") || ""),
+    type: "smoothstep",
+    animated: true
+  };
+}
+
+function writeFields(record: Y.Map<unknown>, values: Record<string, unknown>) {
+  for (const [key, value] of Object.entries(values)) {
+    const next = typeof value === "string" ? value : JSON.stringify(value);
+    const current = record.get(key);
+    const currentValue = typeof current === "string" ? current : JSON.stringify(current);
+    if (next !== currentValue) record.set(key, next);
+  }
+}
+
+function persistGraph(doc: Y.Doc, nodes: TableNode[], edges: Edge[]) {
+  const sharedNodes = doc.getMap<Y.Map<unknown>>("nodes");
+  const sharedEdges = doc.getMap<Y.Map<unknown>>("edges");
+
+  doc.transact(() => {
+    const nodeIds = new Set(nodes.map((node) => node.id));
+    for (const id of Array.from(sharedNodes.keys())) if (!nodeIds.has(id)) sharedNodes.delete(id);
+    for (const node of nodes) {
+      let record = sharedNodes.get(node.id);
+      if (!(record instanceof Y.Map)) {
+        record = new Y.Map<unknown>();
+        sharedNodes.set(node.id, record);
+      }
+      writeFields(record, {
+        x: node.position.x,
+        y: node.position.y,
+        label: node.data.label,
+        fields: node.data.fields
+      });
+    }
+
+    const edgeIds = new Set(edges.map((edge) => edge.id));
+    for (const id of Array.from(sharedEdges.keys())) if (!edgeIds.has(id)) sharedEdges.delete(id);
+    for (const edge of edges) {
+      let record = sharedEdges.get(edge.id);
+      if (!(record instanceof Y.Map)) {
+        record = new Y.Map<unknown>();
+        sharedEdges.set(edge.id, record);
+      }
+      writeFields(record, { source: edge.source, target: edge.target, label: String(edge.label || "") });
+    }
+  }, "erd-craft-react-flow");
+}
+
+function readGraph(doc: Y.Doc) {
+  const nodesMap = doc.getMap<Y.Map<unknown>>("nodes");
+  const edgesMap = doc.getMap<Y.Map<unknown>>("edges");
+  const nodes = Array.from(nodesMap.entries())
+    .filter((entry): entry is [string, Y.Map<unknown>] => entry[1] instanceof Y.Map)
+    .map(([id, record]) => readRecord(record, id));
+  const edges = Array.from(edgesMap.entries())
+    .filter((entry): entry is [string, Y.Map<unknown>] => entry[1] instanceof Y.Map)
+    .map(([id, record]) => readEdge(record, id))
+    .filter((edge) => edge.source && edge.target);
+  return { nodes, edges };
+}
+
+export function CollaborativeEditor({
+  projectId,
+  projectName,
+  accessToken,
+  userId,
+  userEmail,
+  role
+}: {
+  projectId: string;
+  projectName: string;
+  accessToken: string;
+  userId: string;
+  userEmail: string;
+  role: ProjectRole;
+}) {
+  const docRef = useRef<Y.Doc | null>(null);
+  const providerRef = useRef<HocuspocusProvider | null>(null);
+  const [nodes, setNodes] = useState<TableNode[]>([]);
+  const [edges, setEdges] = useState<Edge[]>([]);
+  const [connection, setConnection] = useState("connecting");
+  const [synced, setSynced] = useState(false);
+  const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
+  const [prompt, setPrompt] = useState("Design a school learning platform with students, teachers, courses, enrollments, lessons, and lesson progress.");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const readOnly = role === "viewer";
+
+  useEffect(() => {
+    const doc = new Y.Doc();
+    const provider = new HocuspocusProvider({
+      url: collaborationUrl,
+      name: "project:" + projectId,
+      document: doc,
+      token: accessToken,
+      onStatus: ({ status }) => setConnection(status),
+      onSynced: ({ state }) => {
+        setSynced(state);
+        if (state && doc.getMap("nodes").size === 0) {
+          persistGraph(doc, starterNodes, starterEdges);
+        }
+      },
+      onAuthenticationFailed: () => setNotice("Live collaboration authorization failed. Refresh after checking your project membership.")
+    });
+
+    const refresh = () => {
+      const graph = readGraph(doc);
+      setNodes(graph.nodes);
+      setEdges(graph.edges);
+    };
+    const nodeMap = doc.getMap("nodes");
+    const edgeMap = doc.getMap("edges");
+    nodeMap.observeDeep(refresh);
+    edgeMap.observeDeep(refresh);
+
+    const updatePresence = () => {
+      const users: Collaborator[] = [];
+      provider.awareness.getStates().forEach((state, clientId) => {
+        const user = state.user as { id?: string; name?: string; color?: string } | undefined;
+        if (user?.id) users.push({ id: user.id + ":" + clientId, name: user.name || "Collaborator", color: user.color || "#8b5cf6" });
+      });
+      setCollaborators(users);
+    };
+    provider.awareness.setLocalStateField("user", {
+      id: userId,
+      name: userEmail,
+      color: "#8b5cf6"
+    });
+    provider.awareness.on("change", updatePresence);
+
+    docRef.current = doc;
+    providerRef.current = provider;
+    return () => {
+      nodeMap.unobserveDeep(refresh);
+      edgeMap.unobserveDeep(refresh);
+      provider.awareness.off("change", updatePresence);
+      provider.destroy();
+      doc.destroy();
+      providerRef.current = null;
+      docRef.current = null;
+    };
+  }, [projectId, accessToken, userId, userEmail]);
+
+  useEffect(() => {
+    const doc = docRef.current;
+    if (!doc || !synced || readOnly) return;
+    persistGraph(doc, nodes, edges);
+  }, [nodes, edges, synced, readOnly]);
+
+  const onNodesChange = useCallback((changes: NodeChange[]) => {
+    if (readOnly) return;
+    setNodes((current) => applyNodeChanges(changes, current) as TableNode[]);
+  }, [readOnly]);
+
+  const onEdgesChange = useCallback((changes: EdgeChange[]) => {
+    if (readOnly) return;
+    setEdges((current) => applyEdgeChanges(changes, current));
+  }, [readOnly]);
+
+  const onConnect = useCallback((connectionValue: Connection) => {
+    if (readOnly) return;
+    setEdges((current) => addEdge({
+      ...connectionValue,
+      id: crypto.randomUUID(),
+      type: "smoothstep",
+      label: "relationship"
+    }, current));
+  }, [readOnly]);
+
+  function addTable() {
+    if (readOnly) return;
+    const id = crypto.randomUUID();
+    const offset = nodes.length * 35;
+    setNodes((current) => [...current, {
+      id,
+      type: "default",
+      position: { x: 170 + offset, y: 360 + offset },
+      data: { label: "new_table", fields: ["id · UUID · PK", "created_at · TIMESTAMP"] }
+    }]);
+  }
+
+  async function generateWithAI(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (readOnly) return;
+    setAiBusy(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/ai/schema", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + accessToken
+        },
+        body: JSON.stringify({
+          projectId,
+          prompt,
+          existingSchema: { nodes, edges }
+        })
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "AI schema generation failed.");
+
+      const proposal = body.proposal as {
+        title: string;
+        tables: Array<{ id: string; name: string; x: number; y: number; fields: Array<{ n: string; t: string; k: string }> }>;
+        relationships: Array<{ id: string; from: string; to: string; label: string; type: string }>;
+        warnings: string[];
+      };
+      const proposedNodes: TableNode[] = proposal.tables.map((table) => ({
+        id: table.id,
+        type: "default",
+        position: { x: table.x, y: table.y },
+        data: {
+          label: table.name,
+          fields: table.fields.map((field) => field.n + " · " + field.t + (field.k ? " · " + field.k : ""))
+        }
+      }));
+      const proposedEdges: Edge[] = proposal.relationships.map((relation) => ({
+        id: relation.id,
+        source: relation.from,
+        target: relation.to,
+        label: relation.label || relation.type,
+        type: "smoothstep",
+        animated: true
+      }));
+
+      if (!window.confirm("Apply the AI proposal '" + proposal.title + "' to the shared project? This replaces the current diagram for everyone connected.")) return;
+      setNodes(proposedNodes);
+      setEdges(proposedEdges);
+      setNotice(proposal.warnings.length ? "Proposal applied with " + proposal.warnings.length + " review warning(s)." : "AI schema proposal applied to the shared document.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "AI schema generation failed.");
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  const nodeTypes = useMemo(() => ({}), []);
+  const onlineCount = collaborators.length;
+
+  return (
+    <section className="collaboration-layout">
+      <aside className="workspace-sidebar">
+        <div className="sidebar-title"><span>SCHEMA COPILOT</span><b>AI</b></div>
+        <p className="sidebar-copy">Generate a reviewed schema proposal. Nothing is applied until you approve it.</p>
+        <form onSubmit={generateWithAI} className="ai-form">
+          <textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} maxLength={6000} minLength={12} disabled={readOnly} />
+          <button className="ai-button" disabled={aiBusy || readOnly}>{aiBusy ? "Designing schema…" : "✦ Generate with OpenAI"}</button>
+        </form>
+        <div className="privacy-note"><span>●</span> Server-side AI · scoped project access · 8 requests/minute</div>
+        <div className="sidebar-divider" />
+        <div className="sidebar-title"><span>PROJECT DATA</span><small>{nodes.length} TABLES</small></div>
+        {nodes.map((node) => (
+          <div className="table-list-item" key={node.id}>
+            <b>{node.data.label}</b><small>{node.data.fields.length} fields</small>
+          </div>
+        ))}
+        <button className="outline-button" onClick={addTable} disabled={readOnly}>+ Add table</button>
+        <div className="sidebar-foot">Yjs CRDT document<br />PostgreSQL persistence</div>
+      </aside>
+
+      <div className="canvas-column">
+        <div className="canvas-toolbar">
+          <div><span className="canvas-project-kicker">LIVE PROJECT</span><b>{projectName}</b></div>
+          <div className="presence-area">
+            <span className={"connection-pill " + connection}><i />{synced ? connection : "syncing"}</span>
+            <span className="collaborator-count">{onlineCount} online</span>
+            <div className="avatar-stack">
+              {collaborators.slice(0, 5).map((user) => <span key={user.id} title={user.name} style={{ background: user.color }}>{user.name.slice(0, 1).toUpperCase()}</span>)}
+            </div>
+          </div>
+        </div>
+
+        <div className="flow-wrap">
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onConnect={onConnect}
+            nodesDraggable={!readOnly}
+            nodesConnectable={!readOnly}
+            elementsSelectable
+            fitView
+            minZoom={0.15}
+            maxZoom={1.8}
+            proOptions={{ hideAttribution: true }}
+          >
+            <Background color="#25344b" gap={22} size={1} />
+            <MiniMap pannable zoomable />
+            <Controls />
+            <Panel position="top-right"><span className="canvas-hint">{readOnly ? "VIEW ONLY" : "Shared changes sync live"}</span></Panel>
+          </ReactFlow>
+        </div>
+        {notice && <div className="workspace-notice" role="status">{notice}</div>}
+        <footer className="canvas-footer"><span>Yjs document sync</span><span>Project access: {role}</span><span>{edges.length} relationships · {nodes.reduce((sum, node) => sum + node.data.fields.length, 0)} fields</span></footer>
+      </div>
+    </section>
+  );
+}
