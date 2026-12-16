@@ -124,6 +124,7 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     assert.match(generatedSql, /CREATE TABLE customer/i);
     assert.match(generatedSql, /CREATE TABLE purchase_item/i);
     assert.match(generatedSql, /PRIMARY KEY/i);
+    assert.match(generatedSql, /FOREIGN KEY/i, 'SQL export should preserve imported relationships as constraints');
     await page.locator('#m-exsql .mbtn').first().click();
 
     // JSON export should preserve all imported tables and inferred relations.
@@ -210,8 +211,35 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     await page.locator('#tb-hist button[title="Redo (Ctrl+Y)"]').click();
     await waitForStat(page, '#st-t', 5);
 
+    // Untrusted JSON names and field descriptions must be rendered as text, never HTML.
+    const xssPage = await context.newPage();
+    xssPage.on('pageerror', error => pageErrors.push(error.message));
+    await xssPage.goto(baseUrl + '/editor.html', { waitUntil: 'domcontentloaded' });
+    const hostileName = '<img src=x onerror="window.__erdcraftXss=1">';
+    const hostileField = '<svg onload="window.__erdcraftXss=2">';
+    const hostileSchema = {
+      tables: [{
+        id: 'constructor',
+        name: hostileName,
+        badge: 'custom',
+        fields: [{ k: 'PK', n: hostileField, t: 'INTEGER', d: '<b>plain text</b>' }]
+      }],
+      relations: []
+    };
+    await xssPage.locator('#tb-imp button[title="Load JSON"]').click();
+    await xssPage.locator('#json-in').fill(JSON.stringify(hostileSchema));
+    await xssPage.locator('#m-load .mbtn.pri').click();
+    await waitForStat(xssPage, '#st-t', 1);
+    assert.equal(await xssPage.locator('.node img, .node svg').count(), 0, 'imported labels must not create HTML elements');
+    assert.equal(await xssPage.locator('.node-name').textContent(), hostileName);
+    assert.equal(await xssPage.locator('.fn').textContent(), hostileField);
+    assert.equal(await xssPage.evaluate(() => window.__erdcraftXss || 0), 0, 'imported handlers must not execute');
+
+    await xssPage.locator('#search-input').fill('<img');
+    assert.equal(await xssPage.locator('#search-res img, #search-res svg').count(), 0, 'search results must render untrusted text safely');
+
     assert.deepEqual(pageErrors, [], 'the editor should not throw browser runtime errors');
-    console.log('ERD Craft browser regression passed: import, relationships, SQL/JSON/PNG export, sharing, auto-save, undo, and redo.');
+    console.log('ERD Craft browser regression passed: import, FK-preserving SQL export, JSON/PNG export, sharing, auto-save, undo/redo, and hostile-input rendering.');
   } finally {
     if (context) await context.close();
     if (video) {
