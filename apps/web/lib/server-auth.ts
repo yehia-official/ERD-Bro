@@ -1,11 +1,11 @@
 import "server-only";
-import { createClient, type User } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 
 export type AuthenticatedRequest = {
   user: User;
   accessToken: string;
-  supabase: ReturnType<typeof createClient>;
+  supabase: SupabaseClient;
 };
 
 export async function getAuthenticatedRequest(request: NextRequest): Promise<AuthenticatedRequest | null> {
@@ -18,6 +18,7 @@ export async function getAuthenticatedRequest(request: NextRequest): Promise<Aut
   if (!url || !key) throw new Error("Supabase server configuration is missing.");
 
   const accessToken = match[1];
+  if (!accessToken || accessToken.length > 8192) return null;
   const supabase = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: "Bearer " + accessToken } }
