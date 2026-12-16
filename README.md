@@ -73,6 +73,28 @@ The [browser regression workflow](https://github.com/yehia-official/ERD-Craft/ac
 | **Sticky notes** | Keep design context and reminders beside the schema. |
 | **Local auto-save** | Keep work in the current browser using local storage. |
 
+## Schema engine and SQL boundaries
+
+The editor uses a small, dependency-free schema core shared by SQL import, JSON loading, local restore, and SQL export.
+
+### Import support
+
+The current importer handles common `CREATE TABLE` definitions, including quoted identifiers, nested type parameters such as `DECIMAL(10, 2)`, inline and table-level primary keys, single-column and composite unique constraints, inline and table-level foreign keys, composite key mappings, and references to tables declared later in the file.
+
+This is a focused schema importer, not a complete vendor SQL parser. It does not currently execute or interpret `ALTER TABLE`, migrations, stored procedures, triggers, check expressions, generated-column expressions, or vendor-specific DDL. Defaults and nullability clauses are not yet preserved in the editor's field model. Review imports before relying on them.
+
+### Export support
+
+PostgreSQL, MySQL 8, and SQLite SQL output includes table definitions, primary keys, unique fields/constraints, indexes marked in the editor, and foreign-key constraints where the relationship contains a field mapping. PostgreSQL and MySQL FK constraints are emitted after table creation so child tables can appear before their parents in the source file. The exporter maps `SERIAL` and `UUID` to dialect-appropriate types. A mapped 1:1 relation adds a unique constraint on the child-side foreign key; a many-to-many line remains visual and calls for a junction table. A manually drawn relationship without a column mapping remains visual; the exporter adds a comment rather than inventing a foreign-key column.
+
+### Input limits and safety
+
+- SQL imports are limited to 1 MB.
+- JSON, local-save, and share-link schemas are validated before they are applied.
+- A schema can contain up to 500 tables, 300 fields per table, and 2,000 relationships, within a 2 MB JSON payload.
+- Share URLs are capped at 16,000 characters. Export to JSON for larger models.
+- Imported table names, field names, labels, and descriptions are rendered as text, not interpreted as HTML.
+
 ## The editor at a glance
 
 ```mermaid
@@ -143,11 +165,14 @@ ERD-Craft/
 ├── index.html
 ├── editor.html
 ├── deploy-guide.html
+├── js/
+│   └── schema-core.js
 ├── examples/
 │   └── ecommerce-schema.sql
 ├── docs/
 │   └── use-cases.md
 ├── tests/
+│   ├── schema-core.test.cjs
 │   └── editor.e2e.test.cjs
 └── .github/workflows/
     └── ci.yml
@@ -158,6 +183,7 @@ ERD-Craft/
 - **HTML5** — document structure and application shell.
 - **CSS** — responsive layout, editor panels, canvas controls, and interaction states.
 - **Vanilla JavaScript** — schema editing, history, import/export, and browser interactions.
+- **Schema core** — validated import/export model, identifier handling, and SQL parsing without a runtime framework.
 - **SVG** — scalable relationship and connector rendering.
 - **Canvas API** — visual export and minimap rendering.
 - **LocalStorage + URL encoding** — local persistence and link-based sharing.
@@ -168,11 +194,18 @@ No framework or runtime package installation is required.
 
 ERD Craft has a dependency-light end-to-end browser check for its core workflow. The test serves the static files locally and uses Playwright with Chromium to exercise:
 
-- SQL import and inferred relationships.
+- SQL import for quoted identifiers, composite keys, and forward references.
+- Dialect-aware `SERIAL` / `UUID` output plus 1:1, 1:M, and M:M relationship handling.
 - SQL, JSON, and PNG exports.
 - Share-link restoration in a separate page.
 - Local auto-save across reloads.
 - Undo and redo after creating a table.
+
+Run the schema-engine unit tests with Node.js (no install step is required):
+
+~~~bash
+node --test tests/schema-core.test.cjs
+~~~
 
 Install Playwright and Chromium:
 

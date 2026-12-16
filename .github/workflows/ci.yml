@@ -11,6 +11,21 @@ permissions:
   contents: read
 
 jobs:
+  schema-core:
+    name: Schema engine unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check schema engine syntax
+        run: node --check js/schema-core.js
+      - name: Run schema engine tests
+        run: node --test tests/schema-core.test.cjs
+
   browser-regression:
     name: Chromium end-to-end checks
     runs-on: ubuntu-latest
