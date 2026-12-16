@@ -4,6 +4,7 @@
   const LIMITS = { schemaBytes: 2 * 1024 * 1024, tables: 500, fields: 300, relations: 2000 };
   const FIELD_KEYS = new Set(["", "PK", "FK", "UK", "IDX"]);
   const RELATION_TYPES = new Set(["1m", "11", "mm"]);
+  const TABLE_BADGES = new Set(["content", "crm", "session", "system", "junction", "custom"]);
 
   function fail(message) { throw new Error(message); }
   function record(value) { return value !== null && typeof value === "object" && !Array.isArray(value); }
@@ -67,7 +68,7 @@
       const x = Number.isFinite(Number(raw.x)) ? Number(raw.x) : 0;
       const y = Number.isFinite(Number(raw.y)) ? Number(raw.y) : 0;
       if (Math.abs(x) > 1000000 || Math.abs(y) > 1000000) fail("Table coordinates exceed the canvas safety limit.");
-      const badge = typeof raw.badge === "string" && /^[a-z0-9_-]{1,24}$/i.test(raw.badge) ? raw.badge.toLowerCase() : "custom";
+      const badge = typeof raw.badge === "string" && TABLE_BADGES.has(raw.badge.toLowerCase()) ? raw.badge.toLowerCase() : "custom";
       const ico = text(typeof raw.ico === "string" ? raw.ico : "", "Table icon", 16, false) || "📄";
       return { id, name, ico, badge, x, y, fields };
     });
