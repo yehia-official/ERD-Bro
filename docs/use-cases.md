@@ -1,0 +1,61 @@
+# ERD Craft — Practical Use Cases
+
+ERD Craft is a lightweight visual modelling tool. These examples show the kinds of conversations a team can support with a diagram before implementing database migrations.
+
+All schemas below are synthetic. Do not import production table names, personal information, credentials, or confidential business logic into a public share URL.
+
+## 1. E-commerce order flow
+
+Start with the runnable fixture at [examples/ecommerce-schema.sql](../examples/ecommerce-schema.sql). It models customers, products, purchases, and purchase items.
+
+```mermaid
+erDiagram
+    CUSTOMER ||--o{ PURCHASE : places
+    PURCHASE ||--|{ PURCHASE_ITEM : contains
+    PRODUCT ||--o{ PURCHASE_ITEM : appears_in
+```
+
+Questions this diagram helps a team discuss:
+
+- Can a purchase contain multiple products without duplicating product data?
+- Where should quantity and purchase-time unit price live?
+- Which records should be retained when a customer account is deactivated?
+
+Try importing the fixture, inspecting the inferred links, exporting SQL/JSON/PNG, and reopening the generated share URL in another tab.
+
+## 2. Learning management system
+
+A course platform commonly needs to distinguish course membership from lesson progress.
+
+```mermaid
+erDiagram
+    STUDENT ||--o{ ENROLLMENT : joins
+    COURSE ||--o{ ENROLLMENT : has
+    COURSE ||--o{ LESSON : contains
+    STUDENT ||--o{ LESSON_PROGRESS : tracks
+    LESSON ||--o{ LESSON_PROGRESS : records
+```
+
+A useful review focuses on the ENROLLMENT join table, uniqueness of a student/course pair, and whether progress belongs to a student and a lesson rather than to a course-wide counter.
+
+## 3. SaaS subscription billing
+
+A subscription system separates the account, the plan catalogue, the active subscription, and the invoices produced over time.
+
+```mermaid
+erDiagram
+    ACCOUNT ||--o{ USER : contains
+    ACCOUNT ||--o{ SUBSCRIPTION : owns
+    PLAN ||--o{ SUBSCRIPTION : prices
+    SUBSCRIPTION ||--o{ INVOICE : generates
+```
+
+Review questions include plan changes, invoice history, ownership boundaries, and whether a subscription snapshot should preserve the pricing terms that applied when an invoice was issued.
+
+## Current import/export boundaries
+
+The guided SQL fixture intentionally uses simple CREATE TABLE statements and inline column-level REFERENCES clauses. Relationship inference currently relies on a matching <table>_id field name and a referenced table already being present in the imported schema. More complex SQL, composite keys, schema-qualified names, and vendor-specific DDL need manual review.
+
+The current SQL exporter writes table definitions and field metadata, but it does not yet round-trip diagram relationships into SQL FOREIGN KEY constraints. Treat exported SQL as a draft and verify/add constraints before running it against a database.
+
+Share URLs encode the schema itself. Anyone who receives a link can inspect its contents, so share synthetic examples only.
