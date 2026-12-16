@@ -2025,15 +2025,19 @@ function fitAll(){
   const mnx=Math.min(...xs)-50,mxx=Math.max(...xs)+280;
   const mny=Math.min(...ys)-50,mxy=Math.max(...ys)+420;
   const W=VP.clientWidth,H=VP.clientHeight;
+  // In the workspace layout the viewport already begins to the right of the
+  // sidebar. In the legacy layout the sidebar overlays the viewport.
   const panel=document.getElementById('panel');
   const panelVisible=panel&&getComputedStyle(panel).display!=='none';
-  const leftInset=panelVisible?panel.getBoundingClientRect().right+16:0;
+  const leftInset=panelVisible&&!document.body.classList.contains('workspace-active')
+    ?panel.getBoundingClientRect().right+16
+    :0;
   const usableW=Math.max(1,W-leftInset);
-  scale=Math.min(usableW/(mxx-mnx),H/(mxy-mny))*.88;
-  scale=Math.max(.15,Math.min(1.5,scale));
+  scale=Math.min(usableW/(mxx-mnx),H/(mxy-mny))*.94;
+  scale=Math.max(.2,Math.min(1.5,scale));
   panX=leftInset+(usableW-(mxx-mnx)*scale)/2-mnx*scale;
   panY=(H-(mxy-mny)*scale)/2-mny*scale;
-  applyT();renderEdges();
+  applyT();renderEdges();renderMM();
 }
 function resetView(){scale=.7;panX=60;panY=80;applyT();renderEdges();}
 
@@ -3116,6 +3120,7 @@ function wsText(tag,className,text){
 }
 
 function initWorkspace(){
+  document.body.classList.add('workspace-active');
   const controls=document.getElementById('canvas-controls');
   ['tb-mode','tb-view','tb-edge','tb-add','tb-hist','tb-imp','tb-exp','tb-tools'].forEach(id=>{
     const group=document.getElementById(id);
@@ -3237,6 +3242,8 @@ function applyWorkspaceCode(){
     snapshot();
     triggerSave();
     fitAll();
+    const codeEditor=document.getElementById('ws-code-editor');
+    if(codeEditor){codeEditor.scrollTop=0;codeEditor.scrollLeft=0;updateWorkspaceLineNumbers();}
     renderWorkspacePanels();
     toast('Schema synced: '+nodes.length+' tables and '+edges.length+' relationships.',3200);
     if(parsed.warnings.length)alert('Import completed with warnings:\n\n'+parsed.warnings.join('\n'));
