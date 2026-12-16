@@ -85,7 +85,7 @@ This is a focused schema importer, not a complete vendor SQL parser. It does not
 
 ### Export support
 
-PostgreSQL, MySQL 8, and SQLite SQL output includes table definitions, primary keys, unique fields/constraints, indexes marked in the editor, and foreign-key constraints where the relationship contains a field mapping. PostgreSQL and MySQL FK constraints are emitted after table creation so child tables can appear before their parents in the source file. A manually drawn relationship without a column mapping remains a visual relationship; the export adds a comment rather than inventing a foreign-key column.
+PostgreSQL, MySQL 8, and SQLite SQL output includes table definitions, primary keys, unique fields/constraints, indexes marked in the editor, and foreign-key constraints where the relationship contains a field mapping. PostgreSQL and MySQL FK constraints are emitted after table creation so child tables can appear before their parents in the source file. The exporter maps `SERIAL` and `UUID` to dialect-appropriate types. A mapped 1:1 relation adds a unique constraint on the child-side foreign key; a many-to-many line remains visual and calls for a junction table. A manually drawn relationship without a column mapping remains visual; the exporter adds a comment rather than inventing a foreign-key column.
 
 ### Input limits and safety
 
