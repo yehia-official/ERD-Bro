@@ -121,3 +121,13 @@ input:focus,textarea:focus { border-color:rgba(96,165,250,.7); box-shadow:0 0 0 
   .connection-pill { font-size:7px; }
   .canvas-footer { font-size:7px; flex-wrap:wrap; }
 }
+.invite-button { border:1px solid rgba(94,234,212,.27); border-radius:7px; padding:6px 9px; background:rgba(13,148,136,.1); color:var(--teal); font:8px "DM Mono",monospace; }
+.workspace-invite-link { display:flex; align-items:center; gap:9px; padding:8px 12px; border-bottom:1px solid var(--border); background:#0c1928; color:#94a8c4; font:8px "DM Mono",monospace; }
+.workspace-invite-link input { flex:1; min-width:0; padding:6px 8px; color:#b9d4fa; font:8px "DM Mono",monospace; }
+.schema-table-node { min-width:210px; border:1px solid rgba(96,165,250,.45); border-radius:9px; overflow:visible; background:linear-gradient(145deg,#13243a,#0b1727); color:#e5eefb; box-shadow:0 12px 30px rgba(0,0,0,.35); }
+.schema-table-title { display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid rgba(148,169,199,.16); font-size:11px; font-weight:800; }
+.schema-table-title span { color:var(--teal); }
+.schema-table-fields { padding:6px 10px; }
+.schema-table-fields>div { padding:4px 0; color:#9fb1c9; font:8px "DM Mono",monospace; white-space:nowrap; }
+.schema-table-node .react-flow__handle { width:7px; height:7px; border:1px solid #5eead4; background:#0d2530; }
+@media(max-width:650px) { .invite-button { padding:5px 6px; font-size:7px; } .workspace-invite-link { flex-direction:column; align-items:stretch; } }
