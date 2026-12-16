@@ -21,7 +21,6 @@ test('imports quoted identifiers, nested types, and foreign keys declared before
   ].join('\n');
 
   const schema = Core.parseSQL(sql);
-  console.log('DEBUG parsed composite schema:', JSON.stringify(schema, null, 2));
   assert.equal(schema.tables.length, 2);
   assert.equal(schema.relations.length, 1);
 
