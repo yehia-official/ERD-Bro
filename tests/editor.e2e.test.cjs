@@ -241,6 +241,7 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     assert.equal(await xssPage.locator('.fn').textContent(), hostileField);
     assert.equal(await xssPage.evaluate(() => window.__erdcraftXss || 0), 0, 'imported handlers must not execute');
 
+    await xssPage.locator('#tb-tools button[title="Search (Ctrl+F)"]').click();
     await xssPage.locator('#search-input').fill('<img');
     assert.equal(await xssPage.locator('#search-res img, #search-res svg').count(), 0, 'search results must render untrusted text safely');
 
