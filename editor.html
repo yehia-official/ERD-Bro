@@ -1076,7 +1076,10 @@ CREATE TABLE enrollments (
     <pre id="ws-terminal-output">-- Generated DDL will appear here.</pre>
     <button type="button" class="ws-inspector-link" onclick="workspaceCommand('migration')">Open SQL output →</button>
   </section>
-  <section id="workspace-reference" class="ws-inspector-card ws-reference-card"></section>
+  <section id="workspace-reference" class="ws-inspector-card ws-reference-card">
+    <div class="ws-inspector-heading"><b>Local-first by design</b><span>PRIVACY</span></div>
+    <div class="ws-mini-caption">Your schema stays in this browser. Shared URLs contain the schema itself, so only share models you are comfortable disclosing.</div>
+  </section>
 </aside>
 
 <div id="workspace-status" role="status" aria-live="polite">
@@ -3117,7 +3120,6 @@ function showWorkspaceTab(tab){
   });
   if(tab==='explorer')renderWorkspaceExplorer();
   if(tab==='migration')refreshWorkspaceDdl();
-  if(tab==='code'&&nodes.length)refreshWorkspaceCode(false);
 }
 
 function workspaceCommand(action){
