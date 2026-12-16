@@ -67,10 +67,10 @@ test('exports mapped relationships as actual foreign-key constraints in each dia
   const mysql = Core.buildSQL(schema, 'mysql');
   const sqlite = Core.buildSQL(schema, 'sqlite');
 
-  assert.match(postgres, /FOREIGN KEY \("customer_id"\) REFERENCES "customer" \("id"\)/);
-  assert.match(mysql, /FOREIGN KEY \(`customer_id`) REFERENCES `customer` \(`id`)/);
-  assert.match(sqlite, /FOREIGN KEY \("customer_id"\) REFERENCES "customer" \("id"\)/);
-  assert.match(postgres, /PRIMARY KEY \("id"\)/);
+  assert.ok(postgres.includes('FOREIGN KEY ("customer_id") REFERENCES "customer" ("id")'));
+  assert.ok(mysql.includes("FOREIGN KEY (`customer_id`) REFERENCES `customer` (`id`)"));
+  assert.ok(sqlite.includes('FOREIGN KEY ("customer_id") REFERENCES "customer" ("id")'));
+  assert.ok(postgres.includes('PRIMARY KEY ("id")'));
   assert.match(postgres, /email TEXT UNIQUE/i);
 });
 
