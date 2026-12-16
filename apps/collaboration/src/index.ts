@@ -13,7 +13,7 @@ type UserContext = {
   lastVerifiedAt: number;
 };
 
-const required = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "DATABASE_URL"] as const;
+const required = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "COLLABORATION_DATABASE_URL"] as const;
 for (const name of required) {
   if (!process.env[name]) throw new Error("Missing required environment variable: " + name);
 }
