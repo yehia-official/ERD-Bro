@@ -837,6 +837,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 });
 </script>
 
+<script src="js/schema-core.js"></script>
 <script>
 // ══════════════════════════════════════════════════════════
 //  CONFIG
@@ -854,7 +855,7 @@ const CLUSTERS=[
 // ══════════════════════════════════════════════════════════
 //  STATE
 // ══════════════════════════════════════════════════════════
-let nodes=[],edges=[],nodePos={};
+let nodes=[],edges=[],nodePos=Object.create(null);
 let scale=0.7,panX=60,panY=80;
 let mode='sel',es='bez';
 let isPan=false,panStart={x:0,y:0};
@@ -898,17 +899,18 @@ function init(){
 }
 
 function startEmpty(){
-  nodes=[];edges=[];nodePos={};
+  nodes=[];edges=[];nodePos=Object.create(null);
   renderNodes();updateStats();
 }
 
 function applyData(d){
-  nodes=(d.tables||d.nodes||[]);
-  edges=(d.relations||d.edges||[]);
-  nodePos={};
-  nodes.forEach(n=>{nodePos[n.id]={x:n.x||0,y:n.y||0};});
+  const normalized=ERDCraftCore.normalizeSchema(d);
+  nodes=normalized.tables;
+  edges=normalized.relations;
+  nodePos=Object.create(null);
+  nodes.forEach(n=>{nodePos[n.id]={x:n.x,y:n.y};});
   eCtr=edges.length+1;nCtr=nodes.length+1;
-  renderNodes();renderEdges();updateStats();
+  renderNodes();renderEdges();updateStats();updateEmptyHint();
 }
 
 // ══════════════════════════════════════════════════════════
@@ -918,18 +920,27 @@ let saveTimer=null;
 function triggerSave(){
   clearTimeout(saveTimer);
   saveTimer=setTimeout(()=>{
-    const d=getExportData();
-    localStorage.setItem('erdcraft_schema',JSON.stringify(d));
-    const now=new Date();
-    document.getElementById('st-s').textContent=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0');
+    try{
+      const d=getExportData();
+      localStorage.setItem('erdcraft_schema',JSON.stringify(d));
+      const now=new Date();
+      document.getElementById('st-s').textContent=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0');
+    }catch(error){
+      console.warn('ERD Craft could not save this schema locally:',error);
+      toast('Local save failed. Export JSON to keep a copy.',3200);
+    }
   },1500);
 }
 
 function getExportData(){
-  return{
-    meta:{generated:new Date().toISOString(),tables:nodes.length,relations:edges.length},
+  const normalized=ERDCraftCore.normalizeSchema({
     tables:nodes.map(n=>({...n,x:nodePos[n.id]?.x??n.x,y:nodePos[n.id]?.y??n.y})),
     relations:edges
+  });
+  return{
+    meta:{generated:new Date().toISOString(),tables:normalized.tables.length,relations:normalized.relations.length},
+    tables:normalized.tables,
+    relations:normalized.relations
   };
 }
 
@@ -937,12 +948,20 @@ function getExportData(){
 //  URL SHARE
 // ══════════════════════════════════════════════════════════
 function shareURL(){
-  const d=getExportData();
-  const json=JSON.stringify(d);
-  const compressed=btoa(encodeURIComponent(json));
-  const url=window.location.href.split('?')[0]+'?schema='+compressed;
-  document.getElementById('share-url').value=url;
-  document.getElementById('share-pill').classList.add('show');
+  try{
+    const d=getExportData();
+    const json=JSON.stringify(d);
+    const encoded=btoa(encodeURIComponent(json));
+    const url=window.location.href.split('?')[0]+'?schema='+encoded;
+    if(url.length>16000){
+      alert('This schema is too large for a share URL. Export it as JSON instead.');
+      return;
+    }
+    document.getElementById('share-url').value=url;
+    document.getElementById('share-pill').classList.add('show');
+  }catch(error){
+    alert('Could not create a share link: '+error.message);
+  }
 }
 function copyShare(){
   const inp=document.getElementById('share-url');
@@ -952,6 +971,7 @@ function loadFromURL(){
   const params=new URLSearchParams(window.location.search);
   const sc=params.get('schema');
   if(!sc)return null;
+  if(sc.length>16000)return null;
   try{return JSON.parse(decodeURIComponent(atob(sc)));}catch(e){return null;}
 }
 
@@ -1026,30 +1046,70 @@ function buildNode(n){
   const col=BC[n.badge]||'#7dd87d';
   const p=nodePos[n.id]||{x:n.x||0,y:n.y||0};
   const div=document.createElement('div');
-  div.className='node';div.id='nd_'+n.id;
-  div.style.left=p.x+'px';div.style.top=p.y+'px';
-  const fh=n.fields.map(f=>`
-    <div class="frow" data-d="${(f.d||'').replace(/"/g,"'")}" data-fn="${n.name}.${f.n}">
-      <span class="fk ${f.k==='FK'?'fk2':f.k.toLowerCase()||'x'}">${f.k}</span>
-      <span class="fn">${f.n}</span>
-      <span class="ft">${f.t}</span>
-    </div>`).join('');
-  div.innerHTML=`
-    <div class="node-head" style="background:linear-gradient(135deg,${col}15,${col}05)">
-      <span class="node-ico">${n.ico||ICO[n.badge]||'📄'}</span>
-      <span class="node-name" style="color:${col}">${n.name}</span>
-      <span class="node-badge b-${n.badge}">${n.badge}</span>
-    </div>
-    <div class="node-fields">${fh}</div>
-    <div class="node-footer">
-      <button class="nf-btn" onclick="toggleHL('${n.id}',event)">◈</button>
-      <button class="nf-btn" onclick="openEdit('${n.id}',event)">✎ edit</button>
-      <button class="nf-btn del" onclick="if(confirm('Delete ${n.name}?'))deleteNode('${n.id}')">🗑</button>
-    </div>`;
+  div.className='node';
+  div.id='nd_'+n.id;
+  div.style.left=p.x+'px';
+  div.style.top=p.y+'px';
+
+  const head=document.createElement('div');
+  head.className='node-head';
+  head.style.background='linear-gradient(135deg,'+col+'15,'+col+'05)';
+  const ico=document.createElement('span');
+  ico.className='node-ico';
+  ico.textContent=n.ico||ICO[n.badge]||'📄';
+  const name=document.createElement('span');
+  name.className='node-name';
+  name.style.color=col;
+  name.textContent=n.name;
+  const badge=document.createElement('span');
+  badge.className='node-badge b-'+n.badge;
+  badge.textContent=n.badge;
+  head.append(ico,name,badge);
+
+  const fieldList=document.createElement('div');
+  fieldList.className='node-fields';
+  n.fields.forEach(f=>{
+    const row=document.createElement('div');
+    row.className='frow';
+    row.dataset.d=f.d||'';
+    row.dataset.fn=n.name+'.'+f.n;
+    const key=document.createElement('span');
+    key.className='fk '+(f.k==='FK'?'fk2':(f.k.toLowerCase()||'x'));
+    key.textContent=f.k;
+    const fieldName=document.createElement('span');
+    fieldName.className='fn';
+    fieldName.textContent=f.n;
+    const fieldType=document.createElement('span');
+    fieldType.className='ft';
+    fieldType.textContent=f.t;
+    row.append(key,fieldName,fieldType);
+    fieldList.appendChild(row);
+  });
+
+  const footer=document.createElement('div');
+  footer.className='node-footer';
+  const highlight=document.createElement('button');
+  highlight.type='button';highlight.className='nf-btn';highlight.textContent='◈';
+  highlight.title='Highlight relationships';
+  highlight.addEventListener('click',e=>toggleHL(n.id,e));
+  const edit=document.createElement('button');
+  edit.type='button';edit.className='nf-btn';edit.textContent='✎ edit';
+  edit.title='Edit table';
+  edit.addEventListener('click',e=>openEdit(n.id,e));
+  const remove=document.createElement('button');
+  remove.type='button';remove.className='nf-btn del';remove.textContent='🗑';
+  remove.title='Delete table';
+  remove.addEventListener('click',()=>{
+    if(confirm('Delete '+n.name+'?'))deleteNode(n.id);
+  });
+  footer.append(highlight,edit,remove);
+  div.append(head,fieldList,footer);
   world.appendChild(div);
+
   setupNodeDblClick(div,n.id);
   div.addEventListener('mousedown',e=>{
     if(mode==='con'){startCon(n.id,e);return;}
+    if(e.target.closest('button'))return;
     e.stopPropagation();
     dragN=n.id;
     const r=div.getBoundingClientRect();
@@ -1059,14 +1119,21 @@ function buildNode(n){
     VP.style.cursor='grabbing';
   });
   div.addEventListener('click',e=>{
-    if(mode==='con')return;
+    if(mode==='con'||e.target.closest('button'))return;
     e.stopPropagation();
     selN.clear();selN.add(n.id);selE=null;closeEpop();refreshSel();updateStats();
   });
   div.querySelectorAll('.frow').forEach(row=>{
     row.addEventListener('mouseenter',()=>{
-      const d=row.dataset.d;if(!d){tt.classList.remove('show');return;}
-      tt.innerHTML=`<strong>${row.dataset.fn}</strong><span>${d}</span>`;tt.classList.add('show');
+      const description=row.dataset.d;
+      if(!description){tt.classList.remove('show');return;}
+      tt.replaceChildren();
+      const strong=document.createElement('strong');
+      strong.textContent=row.dataset.fn;
+      const detail=document.createElement('span');
+      detail.textContent=description;
+      tt.append(strong,detail);
+      tt.classList.add('show');
     });
     row.addEventListener('mousemove',e=>{tt.style.left=(e.clientX+14)+'px';tt.style.top=(e.clientY-8)+'px';});
     row.addEventListener('mouseleave',()=>tt.classList.remove('show'));
@@ -1405,14 +1472,32 @@ function closeSearch(){document.getElementById('search-wrap').classList.remove('
 function doSearch(){
   const q=document.getElementById('search-input').value.toLowerCase().trim();
   const res=document.getElementById('search-res');
+  res.replaceChildren();
   if(!q){res.classList.remove('open');return;}
   const hits=[];
   nodes.forEach(n=>{
-    if(n.name.includes(q))hits.push({label:n.name,id:n.id,sub:'table'});
-    n.fields.forEach(f=>{if(f.n.toLowerCase().includes(q))hits.push({label:`${n.name}.${f.n}`,id:n.id,sub:f.t});});
+    if(n.name.toLowerCase().includes(q))hits.push({label:n.name,id:n.id,sub:'table'});
+    n.fields.forEach(f=>{if(f.n.toLowerCase().includes(q))hits.push({label:n.name+'.'+f.n,id:n.id,sub:f.t});});
   });
-  if(!hits.length){res.innerHTML='<div class="sr" style="color:var(--rose)">No results found</div>';res.classList.add('open');return;}
-  res.innerHTML=hits.slice(0,12).map(h=>`<div class="sr" onclick="jumpTo('${h.id}')"><strong>${h.label}</strong> <span style="font-size:9px;color:var(--mu)">${h.sub}</span></div>`).join('');
+  if(!hits.length){
+    const empty=document.createElement('div');
+    empty.className='sr';
+    empty.style.color='var(--rose)';
+    empty.textContent='No results found';
+    res.appendChild(empty);
+    res.classList.add('open');
+    return;
+  }
+  hits.slice(0,12).forEach(hit=>{
+    const item=document.createElement('button');
+    item.type='button';item.className='sr';
+    const strong=document.createElement('strong');strong.textContent=hit.label;
+    const sub=document.createElement('span');sub.style.cssText='font-size:9px;color:var(--mu)';
+    sub.textContent=hit.sub;
+    item.append(strong,sub);
+    item.addEventListener('click',()=>jumpTo(hit.id));
+    res.appendChild(item);
+  });
   res.classList.add('open');
 }
 function searchKey(e){if(e.key==='Escape')closeSearch();}
@@ -1457,13 +1542,22 @@ function openEdit(id,e){
 function addFRow(n='',t='',k=''){
   const id='fl_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
   const div=document.createElement('div');div.className='flrow';div.id=id;
-  div.innerHTML=`
-    <select style="width:46px;font-size:9px;padding:3px">
-      ${['PK','FK','UK','IDX',''].map(x=>`<option${x===k?' selected':''}>${x}</option>`).join('')}
-    </select>
-    <input placeholder="field_name" value="${n}" style="flex:1">
-    <input placeholder="type" value="${t}" style="width:95px">
-    <button class="fldel" onclick="document.getElementById('${id}').remove()">✕</button>`;
+  const select=document.createElement('select');
+  select.style.cssText='width:46px;font-size:9px;padding:3px';
+  ['PK','FK','UK','IDX',''].forEach(value=>{
+    const option=document.createElement('option');
+    option.value=value;option.textContent=value;
+    if(value===k)option.selected=true;
+    select.appendChild(option);
+  });
+  const nameInput=document.createElement('input');
+  nameInput.placeholder='field_name';nameInput.value=n;nameInput.style.flex='1';
+  const typeInput=document.createElement('input');
+  typeInput.placeholder='type';typeInput.value=t;typeInput.style.width='95px';
+  const remove=document.createElement('button');
+  remove.type='button';remove.className='fldel';remove.textContent='✕';
+  remove.addEventListener('click',()=>div.remove());
+  div.append(select,nameInput,typeInput,remove);
   document.getElementById('fl').appendChild(div);
 }
 function getFields(){
@@ -1526,48 +1620,44 @@ function addSticky(){
 function openImport(){document.getElementById('sql-in').value='';document.getElementById('m-sql').classList.add('open');}
 function parseSQL(){
   const sql=document.getElementById('sql-in').value;
-  const tableRx=/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["'`]?(\w+)["'`]?\s*\(([^;]+)\)/gi;
-  const fieldRx=/^\s*["'`]?(\w+)["'`]?\s+([\w]+[\w\s(),]*)/i;
-  let match,imported=0,x=(-panX/scale)+60,y=(-panY/scale)+60;
-  const newNodes=[];
-  while((match=tableRx.exec(sql))!==null){
-    const tname=match[1],body=match[2];
-    const fields=[];
-    body.split('\n').forEach(line=>{
-      line=line.trim().replace(/,$/,'');
-      if(!line||/^(PRIMARY\s+KEY|UNIQUE|CHECK|INDEX|KEY|CONSTRAINT)/i.test(line))return;
-      const fm=fieldRx.exec(line);
-      if(!fm)return;
-      const fname=fm[1],ftype=fm[2].trim();
-      let k='';
-      if(/PRIMARY\s+KEY/i.test(line))k='PK';
-      else if(/REFERENCES/i.test(line))k='FK';
-      else if(/UNIQUE/i.test(line))k='UK';
-      fields.push({k,n:fname,t:ftype.split(/\s/)[0].toUpperCase(),d:''});
+  try{
+    const parsed=ERDCraftCore.parseSQL(sql);
+    const idMap=new Map();
+    const imported=[];
+    parsed.tables.forEach(table=>{
+      const existing=nodes.find(item=>item.name.toLowerCase()===table.name.toLowerCase());
+      if(existing){
+        idMap.set(table.id,existing.id);
+        return;
+      }
+      const placed={...table,x:(-panX/scale)+60+(imported.length%4)*260,y:(-panY/scale)+60+Math.floor(imported.length/4)*300};
+      imported.push(placed);
+      idMap.set(table.id,placed.id);
     });
-    const id=tname.toLowerCase();
-    if(!nodes.find(n=>n.id===id)){
-      const newN={id,name:tname,ico:'📄',badge:'custom',x,y,fields};
-      nodes.push(newN);nodePos[id]={x,y};newNodes.push(newN);
-      x+=260;if(x>(-panX/scale)+1000){x=(-panX/scale)+60;y+=300;}
-      imported++;
+    if(!imported.length){
+      toast('All imported tables already exist.');
+      return;
     }
-  }
-  // auto-detect FK edges
-  newNodes.forEach(n=>{
-    n.fields.filter(f=>f.k==='FK').forEach(f=>{
-      const m=f.n.match(/^(.+)_id$/);
-      if(m){const tid=m[1];if(nodes.find(x=>x.id===tid))
-        edges.push({id:'e_'+(eCtr++),from:tid,to:n.id,type:'1m',label:'',col:'#7dd87d'});}
+    const allIds=new Set([...nodes.map(item=>item.id),...imported.map(item=>item.id)]);
+    const incoming=parsed.relations.map(relation=>({
+      ...relation,
+      id:'e_'+(eCtr++),
+      from:idMap.get(relation.from)||relation.from,
+      to:idMap.get(relation.to)||relation.to
+    })).filter(relation=>allIds.has(relation.from)&&allIds.has(relation.to));
+    const currentKeys=new Set(edges.map(relation=>relation.from+'|'+relation.to+'|'+(relation.fromFields||[]).join(',')+'|'+(relation.toFields||[]).join(',')));
+    incoming.forEach(relation=>{
+      const key=relation.from+'|'+relation.to+'|'+(relation.fromFields||[]).join(',')+'|'+(relation.toFields||[]).join(',');
+      if(!currentKeys.has(key)){edges.push(relation);currentKeys.add(key);}
     });
-  });
-  if(imported){
-    newNodes.forEach(n=>buildNode(n));
-    renderEdges();updateEmptyHint();snapshot();closeM('m-sql');
-    toast(`✓ Imported ${imported} table${imported>1?'s':''}!`);
+    nodes.push(...imported);
+    imported.forEach(buildNode);
+    renderEdges();updateStats();updateEmptyHint();snapshot();closeM('m-sql');
+    const warningText=parsed.warnings.length?' '+parsed.warnings.length+' item(s) need manual review.':'';
+    toast('✓ Imported '+imported.length+' table(s).'+warningText,3200);
     setTimeout(fitAll,200);
-  } else {
-    alert('No valid CREATE TABLE statements found.');
+  }catch(error){
+    alert('SQL import failed: '+error.message);
   }
 }
 
@@ -1585,51 +1675,7 @@ function setDialect(d){
 }
 
 function buildSQL(dialect){
-  const DT={
-    postgres:{serial:'SERIAL',text:'TEXT',now:'DEFAULT NOW()',uuid:'UUID'},
-    mysql:   {serial:'INT AUTO_INCREMENT',text:'TEXT',now:"DEFAULT CURRENT_TIMESTAMP",uuid:'CHAR(36)'},
-    sqlite:  {serial:'INTEGER',text:'TEXT',now:'DEFAULT CURRENT_TIMESTAMP',uuid:'TEXT'},
-  }[dialect]||{serial:'SERIAL',text:'TEXT',now:'DEFAULT NOW()',uuid:'UUID'};
-
-  const dialectLabel={postgres:'PostgreSQL',mysql:'MySQL 8',sqlite:'SQLite 3'}[dialect]||dialect;
-  let sql=`-- ERDCraft Generated Schema\n-- Dialect: ${dialectLabel}\n-- Generated: ${new Date().toLocaleString()}\n\n`;
-
-  if(dialect==='mysql') sql+='SET FOREIGN_KEY_CHECKS=0;\n\n';
-
-  nodes.forEach(n=>{
-    sql+=`-- ${n.name}\nCREATE TABLE ${dialect==='mysql'?'`'+n.name+'`':n.name} (\n`;
-    const lines=[];
-    n.fields.forEach(f=>{
-      if(!f.n||f.n.toLowerCase().includes('composite'))return;
-      let typ=f.t.toUpperCase();
-      // type normalization
-      if(typ==='SERIAL'&&dialect!=='postgres')typ=DT.serial;
-      if(typ==='UUID'&&dialect==='sqlite')typ=DT.uuid;
-      const col=dialect==='mysql'?'`'+f.n+'`':f.n;
-      let def=`  ${col} ${typ}`;
-      if(f.k==='PK'){
-        if(dialect==='sqlite'&&/INT/i.test(typ)) def+=' PRIMARY KEY';
-        else def+=' NOT NULL';
-      }
-      if(f.k==='UK') def+=' UNIQUE';
-      lines.push(def);
-    });
-    const pks=n.fields.filter(f=>f.k==='PK'&&f.n&&!f.n.toLowerCase().includes('composite'));
-    // SQLite INTEGER PRIMARY KEY is auto-added inline above
-    if(pks.length&&!(dialect==='sqlite'&&pks.length===1&&/INT/i.test(pks[0].t))){
-      const pkcols=pks.map(f=>dialect==='mysql'?'`'+f.n+'`':f.n).join(', ');
-      lines.push(`  PRIMARY KEY (${pkcols})`);
-    }
-    sql+=lines.join(',\n')+'\n);\n';
-    n.fields.filter(f=>f.k==='IDX'&&f.n&&!f.n.includes(' ')).forEach(f=>{
-      const col=dialect==='mysql'?'`'+f.n+'`':f.n;
-      sql+=`CREATE INDEX idx_${n.name}_${f.n} ON ${dialect==='mysql'?'`'+n.name+'`':n.name}(${col});\n`;
-    });
-    sql+='\n';
-  });
-
-  if(dialect==='mysql') sql+='\nSET FOREIGN_KEY_CHECKS=1;\n';
-  return sql;
+  return ERDCraftCore.buildSQL(getExportData(),dialect);
 }
 
 function exportSQL(regen=false){
@@ -1705,7 +1751,7 @@ function loadJSON(){
 // ══════════════════════════════════════════════════════════
 function clearAll(){document.getElementById('m-clear').classList.add('open');}
 function doClear(){
-  nodes=[];edges=[];nodePos={};
+  nodes=[];edges=[];nodePos=Object.create(null);
   document.querySelectorAll('.node,.cluster,.sticky').forEach(e=>e.remove());
   renderEdges();snapshot();closeM('m-clear');
   document.getElementById('st-t').textContent=0;
@@ -2045,18 +2091,35 @@ const ctxMenu=document.getElementById('ctx-menu');
 let ctxTarget=null, ctxCanvasPos={x:0,y:0};
 
 function showCtx(items, x, y){
-  ctxMenu.innerHTML=items.map(item=>{
-    if(item==='sep')return '<div class="ctx-sep"></div>';
-    if(item.section)return `<div class="ctx-section">${item.section}</div>`;
-    return `<div class="ctx-item${item.danger?' danger':''}" onclick="ctxDo('${item.act}')">
-      <i>${item.ico}</i>${item.label}
-      ${item.kbd?`<span class="ctx-kbd">${item.kbd}</span>`:''}
-    </div>`;
-  }).join('');
-  // clamp to viewport
+  ctxMenu.replaceChildren();
+  items.forEach(item=>{
+    if(item==='sep'){
+      const separator=document.createElement('div');
+      separator.className='ctx-sep';
+      ctxMenu.appendChild(separator);
+      return;
+    }
+    if(item.section){
+      const section=document.createElement('div');
+      section.className='ctx-section';section.textContent=item.section;
+      ctxMenu.appendChild(section);
+      return;
+    }
+    const button=document.createElement('button');
+    button.type='button';button.className='ctx-item'+(item.danger?' danger':'');
+    const icon=document.createElement('i');icon.textContent=item.ico||'';
+    button.appendChild(icon);
+    button.appendChild(document.createTextNode(item.label||''));
+    if(item.kbd){
+      const key=document.createElement('span');key.className='ctx-kbd';key.textContent=item.kbd;
+      button.appendChild(key);
+    }
+    button.addEventListener('click',()=>ctxDo(item.act));
+    ctxMenu.appendChild(button);
+  });
   const menuW=172, menuH=ctxMenu.scrollHeight||200;
-  ctxMenu.style.left=Math.min(x,window.innerWidth-menuW-8)+'px';
-  ctxMenu.style.top=Math.min(y,window.innerHeight-menuH-8)+'px';
+  ctxMenu.style.left=Math.max(8,Math.min(x,window.innerWidth-menuW-8))+'px';
+  ctxMenu.style.top=Math.max(8,Math.min(y,window.innerHeight-menuH-8))+'px';
   ctxMenu.classList.add('open');
 }
 
