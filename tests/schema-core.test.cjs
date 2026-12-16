@@ -118,6 +118,86 @@ test('defers PostgreSQL and MySQL foreign keys until all referenced tables exist
   assert.doesNotMatch(sqlite, /ALTER TABLE/);
 });
 
+test('maps SERIAL and UUID types to supported dialect representations', () => {
+  const schema = Core.normalizeSchema({
+    tables: [{
+      id: 'accounts',
+      name: 'accounts',
+      fields: [
+        { k: 'PK', n: 'id', t: 'SERIAL' },
+        { k: '', n: 'external_id', t: 'UUID' }
+      ]
+    }],
+    relations: []
+  });
+
+  const postgres = Core.buildSQL(schema, 'postgres');
+  const mysql = Core.buildSQL(schema, 'mysql');
+  const sqlite = Core.buildSQL(schema, 'sqlite');
+
+  assert.ok(postgres.includes('"id" SERIAL NOT NULL'));
+  assert.ok(postgres.includes('"external_id" UUID'));
+  assert.ok(mysql.includes('`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT'));
+  assert.ok(mysql.includes('`external_id` CHAR(36)'));
+  assert.ok(sqlite.includes('"id" INTEGER NOT NULL'));
+  assert.ok(sqlite.includes('"external_id" TEXT'));
+});
+
+test('exports one-to-one relationships with uniqueness in all supported dialects', () => {
+  const schema = Core.normalizeSchema({
+    tables: [
+      { id: 'parent', name: 'parent', fields: [{ k: 'PK', n: 'id', t: 'INTEGER' }] },
+      { id: 'child', name: 'child', fields: [
+        { k: 'PK', n: 'id', t: 'INTEGER' },
+        { k: 'FK', n: 'parent_id', t: 'INTEGER' }
+      ] }
+    ],
+    relations: [{
+      id: 'parent_child',
+      from: 'parent',
+      to: 'child',
+      type: '11',
+      fromFields: ['id'],
+      toFields: ['parent_id']
+    }]
+  });
+
+  const postgres = Core.buildSQL(schema, 'postgres');
+  const mysql = Core.buildSQL(schema, 'mysql');
+  const sqlite = Core.buildSQL(schema, 'sqlite');
+
+  assert.ok(postgres.includes('FOREIGN KEY ("parent_id") REFERENCES "parent" ("id")'));
+  assert.ok(postgres.includes('UNIQUE ("parent_id")'));
+  assert.ok(mysql.includes('FOREIGN KEY (`parent_id`) REFERENCES `parent` (`id`)'));
+  assert.ok(mysql.includes('UNIQUE (`parent_id`)'));
+  assert.ok(sqlite.includes('FOREIGN KEY ("parent_id") REFERENCES "parent" ("id")'));
+  assert.ok(sqlite.includes('UNIQUE ("parent_id")'));
+});
+
+test('keeps many-to-many lines visual and asks for a junction table', () => {
+  const schema = Core.normalizeSchema({
+    tables: [
+      { id: 'student', name: 'student', fields: [{ k: 'PK', n: 'id', t: 'INTEGER' }] },
+      { id: 'course', name: 'course', fields: [{ k: 'PK', n: 'id', t: 'INTEGER' }] }
+    ],
+    relations: [{
+      id: 'student_course',
+      from: 'student',
+      to: 'course',
+      type: 'mm',
+      fromFields: [],
+      toFields: []
+    }]
+  });
+
+  for (const dialect of ['postgres', 'mysql', 'sqlite']) {
+    const sql = Core.buildSQL(schema, dialect);
+    assert.match(sql, /many-to-many relationship/i);
+    assert.match(sql, /junction table/i);
+    assert.doesNotMatch(sql, /FOREIGN KEY/);
+  }
+});
+
 test('normalizes unsafe identifiers and preserves imported names as plain data', () => {
   const dangerousName = '<img src=x onerror="window.__erdcraftXss=1">';
   const schema = Core.normalizeSchema({
