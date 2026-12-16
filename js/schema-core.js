@@ -330,7 +330,7 @@
         else if (topKeyword(rest, /\bUNIQUE\b/i)) field.k = "UK";
         const ref = references(rest);
         if (ref) {
-          field.k = "FK";
+          if (field.k !== "PK" && field.k !== "UK") field.k = "FK";
           pending.push({ childName: tableId.value, localFields: [field.n], references: ref });
         }
         fields.push(field);
@@ -346,7 +346,7 @@
         } else {
           constraint.fields.forEach(name => {
             const field = fields.find(item => item.n.toLowerCase() === name.toLowerCase());
-            if (field) field.k = "FK";
+            if (field && field.k !== "PK" && field.k !== "UK") field.k = "FK";
           });
           pending.push({ childName: tableId.value, localFields: constraint.fields, references: constraint.references });
         }
