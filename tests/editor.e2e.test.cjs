@@ -106,6 +106,11 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     await page.locator('#m-sql .mbtn.pri').click();
     await waitForStat(page, '#st-t', 4);
     await waitForStat(page, '#st-e', 3);
+    assert.equal(
+      await page.locator('#empty-hint').evaluate(el => el.classList.contains('hidden')),
+      true,
+      'the empty-canvas hint should disappear after SQL import'
+    );
     await page.waitForTimeout(650);
 
     await page.screenshot({
@@ -156,7 +161,32 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     await sharedPage.goto(shareUrl, { waitUntil: 'domcontentloaded' });
     await waitForStat(sharedPage, '#st-t', 4);
     await waitForStat(sharedPage, '#st-e', 3);
-    await sharedPage.waitForTimeout(250);
+    await sharedPage.waitForTimeout(350);
+
+    const panelBox = await sharedPage.locator('#panel').boundingBox();
+    const viewportBox = await sharedPage.locator('#viewport').boundingBox();
+    const restoredNodes = await sharedPage.locator('.node').evaluateAll(elements =>
+      elements.map(element => {
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+      })
+    );
+    assert.ok(panelBox && viewportBox, 'the editor layout should be measurable');
+    assert.equal(restoredNodes.length, 4);
+    assert.ok(
+      restoredNodes.every(node => node.left >= panelBox.x + panelBox.width + 8),
+      'restored diagram nodes should not be hidden underneath the left panel'
+    );
+    assert.ok(
+      restoredNodes.every(node => node.right <= viewportBox.x + viewportBox.width),
+      'restored diagram nodes should fit within the editor viewport'
+    );
+    assert.equal(
+      await sharedPage.locator('#empty-hint').evaluate(el => el.classList.contains('hidden')),
+      true,
+      'the empty-canvas hint should stay hidden after share-link restore'
+    );
+
     await sharedPage.screenshot({
       path: path.join(ARTIFACTS, 'erdcraft-share-link-restored.png'),
       fullPage: false,
