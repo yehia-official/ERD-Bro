@@ -1,72 +1,156 @@
-# ERDCraft — Visual Database Designer
+<div align="center">
 
-> Design, visualize, and share database schemas instantly. Free, no signup, no backend.
+# ERD Craft
 
-## 🚀 Live Demo
-[Deploy to Vercel or GitHub Pages and share the link!
-](https://erd-craft-gfp07xr9n-yehiaofficial10-1185s-projects.vercel.app/index.html)
----
+### Design database schemas visually. Understand the relationships. Share the result.
 
-## ✨ Features
+**A browser-based Entity Relationship Diagram editor for turning table definitions into a clear, editable schema map — without an account or backend.**
 
-| Feature | Description |
-|--------|-------------|
-| 🖱️ Drag & Drop | Move tables freely, edges follow automatically |
-| ⟶ Connect Mode | Draw relationships between tables visually |
-| 📥 Import SQL | Paste CREATE TABLE statements → instant diagram |
-| 🔗 Share via URL | Entire schema encoded in URL, no backend needed |
-| 💾 Export SQL | Generate CREATE TABLE statements from diagram |
-| 🖼️ Export PNG | Download diagram as image |
-| {} Export JSON | Save/load schema as JSON |
-| ↩️ Undo/Redo | Full history with Ctrl+Z / Ctrl+Y |
-| 🔍 Search | Ctrl+F to find any table or field |
-| ✨ Highlight | Click table to highlight all its relations |
-| 📝 Sticky Notes | Add draggable notes on the canvas |
-| 🗺️ Minimap | Always-visible navigation minimap |
-| 💾 Auto-save | Saves to localStorage automatically |
+[![Open live editor](https://img.shields.io/badge/Live%20Editor-Open%20ERD%20Craft-7DD87D?style=for-the-badge)](https://erd-craft.vercel.app/editor.html)
+[![HTML](https://img.shields.io/badge/HTML5-Static%20app-E34F26?logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
+[![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?logo=javascript&logoColor=111111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+
+[Open the editor](https://erd-craft.vercel.app/editor.html) · [Workflow](#-from-schema-to-shareable-diagram) · [Features](#-design-without-fighting-the-canvas) · [Run locally](#-run-locally)
+
+</div>
 
 ---
 
-## 🛠️ Tech Stack
+## See the structure, not just the SQL.
 
-- **Pure HTML/CSS/JS** — zero dependencies, zero frameworks
-- **LocalStorage** — auto-saves your work in the browser
-- **URL encoding** — share schemas via compressed URL params
-- **Canvas API** — minimap and PNG export
-- **SVG** — smooth, scalable edge rendering
+Database design often starts in text — table definitions, keys, and relationship statements — while the design conversation happens visually. ERD Craft brings those two views closer together.
 
----
+Create entities on a canvas, define their fields, connect relationships, arrange the diagram, and export or share the result. The editor is deliberately lightweight: plain HTML, CSS, and JavaScript, with no application backend or sign-up flow.
 
-## ⌨️ Keyboard Shortcuts
+## ✦ From schema to shareable diagram
 
-| Key | Action |
-|-----|--------|
+```mermaid
+flowchart LR
+    A["Start with a blank canvas"] --> B["Add tables and fields"]
+    C["Import CREATE TABLE SQL"] --> D["Build the visual schema"]
+    B --> D
+    D --> E["Connect relationships"]
+    E --> F["Arrange, search, annotate"]
+    F --> G["Export SQL / PNG / JSON"]
+    F --> H["Share schema in a URL"]
+```
+
+## Design without fighting the canvas
+
+| Capability | What it helps you do |
+| --- | --- |
+| **Visual table editor** | Add, move, and arrange entities on a large canvas. |
+| **Field metadata** | Mark primary keys, foreign keys, unique fields, and indexes. |
+| **Relationship mode** | Connect tables and make the model easier to inspect. |
+| **SQL import** | Turn supported `CREATE TABLE` statements into a starting diagram. |
+| **SQL export** | Generate `CREATE TABLE` statements from the visual model. |
+| **PNG export** | Share a visual snapshot with a teammate or in a design review. |
+| **JSON export** | Save a structured representation of the schema. |
+| **Shareable URLs** | Encode a schema into a link that another person can open. |
+| **Undo / redo** | Experiment with layout and relationships more safely. |
+| **Search + minimap** | Navigate larger diagrams and locate tables or fields. |
+| **Sticky notes** | Keep design context and reminders beside the schema. |
+| **Local auto-save** | Keep work in the current browser using local storage. |
+
+## The editor at a glance
+
+```mermaid
+flowchart TB
+    subgraph Canvas["Visual workspace"]
+      A["Entity: customers"]
+      B["Entity: orders"]
+      C["Entity: products"]
+      A ---|"1 : many"| B
+      C ---|"1 : many"| B
+    end
+    D["Fields + key markers"] --> A
+    E["Relationship tools"] --> Canvas
+    F["Search + minimap + notes"] --> Canvas
+    Canvas --> G["SQL / PNG / JSON"]
+    Canvas --> H["Share URL"]
+```
+
+The diagram above is an illustrative example of how you might model related tables; it is not a bundled sample schema.
+
+## Useful keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
 | `S` | Select mode |
 | `C` | Connect mode |
 | `Space` | Toggle pan |
-| `Ctrl+Z` | Undo |
-| `Ctrl+Y` | Redo |
-| `Ctrl+F` | Search |
+| `Ctrl + Z` | Undo |
+| `Ctrl + Y` | Redo |
+| `Ctrl + F` | Search |
 | `Delete` | Delete selected edge |
 | `Esc` | Cancel / deselect |
 
----
+## 🚀 Try it or run it locally
 
-## 📁 Project Structure
+### Use the live editor
 
+Open [ERD Craft](https://erd-craft.vercel.app/editor.html) in a modern browser. No account or installation is required.
+
+### Run from source
+
+The project is a static browser app — no package installation or build step is required.
+
+```bash
+git clone https://github.com/yehia-official/ERD-Craft.git
+cd ERD-Craft
 ```
-erd-project/
-├── index.html     ← Landing page (marketing)
-├── editor.html    ← Full ERD editor
-└── README.md      ← This file
+
+Open `index.html` for the landing page or `editor.html` for the editor.
+
+For a static deployment, follow [deploy-guide.html](deploy-guide.html). The repository can be hosted on a static hosting service such as Vercel or GitHub Pages.
+
+## Your data, your browser — understand the trade-offs
+
+ERD Craft does not send schemas to an application backend. That makes it quick to try and easy to host, but it also means:
+
+- Local auto-save uses the current browser's storage; it is not cloud backup or cross-device sync.
+- A share URL contains the encoded schema. Anyone who receives that URL may be able to view the diagram, so do not put confidential table names, customer details, credentials, or sensitive business logic into a public link.
+- There is no built-in team workspace, real-time multi-user collaboration, or central access-control layer.
+- Exported SQL and diagrams should be reviewed before being used in a production database.
+
+For enterprise or regulated environments, treat ERD Craft as a lightweight modelling and communication tool, then apply your team's normal review, access, backup, and migration controls.
+
+## Project structure
+
+```text
+ERD-Craft/
+├── index.html        # Landing page
+├── editor.html       # Visual ERD editor
+├── deploy-guide.html # Static deployment guide
+├── 404.html
+└── README.md
 ```
 
+## Technology
+
+- **HTML5** — document structure and application shell.
+- **CSS** — responsive layout, editor panels, canvas controls, and interaction states.
+- **Vanilla JavaScript** — schema editing, history, import/export, and browser interactions.
+- **SVG** — scalable relationship and connector rendering.
+- **Canvas API** — visual export and minimap rendering.
+- **LocalStorage + URL encoding** — local persistence and link-based sharing.
+
+No framework or runtime package installation is required.
+
+## Contributing
+
+Improvements to schema editing, keyboard accessibility, import/export reliability, and browser compatibility are welcome. Please include a reproducible example and test the change in a browser before opening a pull request.
+
+## Licensing
+
+No license file is currently included in this repository. Public visibility does not itself grant permission to reuse or redistribute the code. Contact the repository owner before adopting it in another product.
+
 ---
 
-## 🔗 Sharing
+<div align="center">
 
-Click the **Share** button in the editor toolbar. The entire schema is compressed and encoded into the URL — anyone with the link can open it instantly, no account needed.
+**Make the database model visible. Make the design conversation easier.**
 
----
+Made by [Yehia Mohammed](https://github.com/yehia-official)
 
-Made with ♥ by **Yehia Mohammed**
+</div>
