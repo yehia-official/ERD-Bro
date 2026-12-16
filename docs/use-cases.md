@@ -52,6 +52,12 @@ erDiagram
 
 Review questions include plan changes, invoice history, ownership boundaries, and whether a subscription snapshot should preserve the pricing terms that applied when an invoice was issued.
 
+## Editing relationship columns
+
+Select a relationship on the canvas to edit its label and cardinality. For 1:M and 1:1 relationships, the editor also lets you map one or more parent columns to child-side foreign-key columns. Composite mappings are saved with the schema and are used by SQL export.
+
+A missing mapping is allowed for a visual-only relationship, but the SQL exporter will not guess which columns to create. Field-type mismatches are shown as warnings; review compatible database types before applying generated SQL. A 1:1 mapped relationship adds uniqueness to the child-side mapping. A many-to-many line is conceptual and should be implemented with a junction table.
+
 ## Current import/export boundaries
 
 The importer supports common `CREATE TABLE` statements, quoted identifiers, type precision with nested commas, inline and table-level primary/unique/foreign-key constraints, composite key mappings, and references to tables declared later in a file.

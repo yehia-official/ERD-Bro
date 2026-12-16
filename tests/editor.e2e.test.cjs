@@ -111,6 +111,31 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
       true,
       'the empty-canvas hint should disappear after SQL import'
     );
+
+    // The first inferred edge maps customer.id to purchase.customer_id.
+    await page.locator('#eg path').first().evaluate(element =>
+      element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    );
+    await page.waitForSelector('#epop.open');
+    assert.equal(await page.locator('#ep-map-rows select').nth(0).evaluate(element => element.value), 'id');
+    assert.equal(await page.locator('#ep-map-rows select').nth(1).evaluate(element => element.value), 'customer_id');
+
+    // Recreate the mapping through the editor controls and confirm it is persisted.
+    await page.locator('#ep-map-rows .ep-map-remove').click();
+    await page.locator('#ep-add-map').click();
+    await page.locator('#ep-map-rows select').nth(0).selectOption('id');
+    await page.locator('#ep-map-rows select').nth(1).selectOption('customer_id');
+    assert.match(await page.locator('#ep-map-status').textContent(), /1 valid column pair/i);
+
+    // A 1:1 relationship must add a UNIQUE constraint to the child FK.
+    await page.locator('#epop .epb[data-t="11"]').click();
+    await page.locator('#tb-exp button[title="SQL"]').click();
+    const oneToOneSql = await page.locator('#sql-out').inputValue();
+    assert.ok(oneToOneSql.includes('UNIQUE ("customer_id")'));
+    await page.locator('#m-exsql .mbtn').first().click();
+    await page.locator('#epop .epb[data-t="1m"]').click();
+    await page.locator('#epop').evaluate(element => element.classList.remove('open'));
+
     await page.waitForTimeout(650);
 
     await page.screenshot({
@@ -137,6 +162,8 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     const exported = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
     assert.equal(exported.tables.length, 4);
     assert.equal(exported.relations.length, 3);
+    assert.deepEqual(exported.relations[0].fromFields, ['id']);
+    assert.deepEqual(exported.relations[0].toFields, ['customer_id']);
 
     // PNG export should generate a real PNG file.
     const [pngDownload] = await Promise.all([

@@ -435,6 +435,25 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 #epop h4{font-family:'Syne',sans-serif;font-size:10px;color:var(--green);margin-bottom:8px;font-weight:700;}
 #epop input{width:100%;background:var(--s1);border:1px solid var(--b2);color:var(--tx);font-family:'IBM Plex Mono',monospace;font-size:10px;padding:4px 8px;border-radius:4px;outline:none;margin-bottom:6px;}
 #epop input:focus{border-color:var(--green);}
+
+#epop{width:min(390px,calc(100vw - 24px));max-height:min(72vh,560px);overflow-y:auto;overscroll-behavior:contain;}
+.ep-map{margin:8px 0 10px;padding:9px;background:var(--s1);border:1px solid var(--b1);border-radius:6px;}
+.ep-map-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;font:700 9px 'Syne',sans-serif;color:var(--tx);}
+.ep-map-tag{font:8px 'IBM Plex Mono',monospace;color:var(--mu);}
+.ep-map-note{font-size:8.5px;line-height:1.5;color:var(--mu);margin-bottom:7px;}
+.ep-map-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 24px;align-items:center;gap:5px;margin:6px 0;}
+.ep-map-row select{width:100%;min-width:0;background:var(--s2);border:1px solid var(--b2);color:var(--tx);border-radius:4px;padding:6px 5px;font:8px 'IBM Plex Mono',monospace;}
+.ep-map-row select:focus{outline:1px solid var(--green);border-color:var(--green);}
+.ep-map-remove{width:24px;height:26px;border:1px solid var(--b2);border-radius:4px;background:transparent;color:var(--rose);cursor:pointer;}
+#ep-add-map{width:100%;padding:6px 8px;margin-top:4px;border:1px dashed var(--b3);border-radius:4px;background:transparent;color:var(--green);font:9px 'IBM Plex Mono',monospace;cursor:pointer;}
+#ep-add-map:hover{background:rgba(125,216,125,.06);}
+#ep-map-status{font:8px/1.5 'IBM Plex Mono',monospace;color:var(--mu);margin-top:6px;min-height:12px;}
+#ep-map-status.warn{color:var(--gold);}
+#ep-map-status.error{color:var(--rose);}
+@media(max-width:599px){
+  #epop{left:12px!important;right:12px;width:auto;top:auto!important;bottom:68px;max-height:58vh;}
+  .ep-map-row select{font-size:9px;}
+}
 .ept{display:flex;gap:4px;margin-bottom:8px;}
 .epb{flex:1;font-size:8.5px;padding:3px 4px;text-align:center;border-radius:3px;border:1px solid var(--b2);background:var(--s1);color:var(--mu);cursor:pointer;}
 .epb.on{border-color:var(--green);color:var(--green);background:rgba(125,216,125,.08);}
@@ -654,14 +673,24 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 
 <!-- EDGE POPUP -->
 <div id="epop">
-  <h4>✎ Edit Edge</h4>
-  <input id="ep-lbl" placeholder="Label (e.g. has, creates)" oninput="updateELabel()">
-  <div class="ept">
-    <div class="epb" data-t="1m" onclick="setEType('1m')">1:M</div>
-    <div class="epb" data-t="mm" onclick="setEType('mm')">M:M</div>
-    <div class="epb" data-t="11" onclick="setEType('11')">1:1</div>
+  <h4>✎ Edit Relationship</h4>
+  <input id="ep-lbl" placeholder="Label (e.g. places, owns)" oninput="updateELabel()">
+  <div class="ept" role="group" aria-label="Relationship cardinality">
+    <button type="button" class="epb" data-t="1m" onclick="setEType('1m')">1:M</button>
+    <button type="button" class="epb" data-t="mm" onclick="setEType('mm')">M:M</button>
+    <button type="button" class="epb" data-t="11" onclick="setEType('11')">1:1</button>
   </div>
-  <button id="ep-del" onclick="delSelEdge()">Delete Edge</button>
+  <div class="ep-map" id="ep-map">
+    <div class="ep-map-head">
+      <span>Foreign-key column mapping</span>
+      <span class="ep-map-tag">OPTIONAL</span>
+    </div>
+    <div class="ep-map-note" id="ep-map-note">Map one or more parent columns to the matching child columns. Mapped relationships can be exported as SQL foreign keys.</div>
+    <div id="ep-map-rows"></div>
+    <button type="button" id="ep-add-map" onclick="addEdgeMapRow()">+ Add column pair</button>
+    <div id="ep-map-status" role="status" aria-live="polite">No column mapping. The relationship remains visual-only in SQL exports.</div>
+  </div>
+  <button id="ep-del" onclick="delSelEdge()">Delete Relationship</button>
 </div>
 
 <!-- ADD/EDIT TABLE MODAL -->
@@ -1270,19 +1299,161 @@ function openEpop(e,p1,p2,ev){
   selE=e.id;selN.clear();refreshSel();renderEdges();
   document.getElementById('ep-lbl').value=e.label||'';
   document.querySelectorAll('.epb').forEach(b=>b.classList.toggle('on',b.dataset.t===e.type));
+  epop.classList.add('open');
+  renderEdgeMapping();
+
   const mx=(p1.x+p2.x)/2*scale+panX;
   const my=(p1.y+p2.y)/2*scale+panY+50;
-  epop.style.left=Math.min(mx,window.innerWidth-195)+'px';
-  epop.style.top=my+'px';
-  epop.classList.add('open');updateStats();
+  const rect=epop.getBoundingClientRect();
+  epop.style.left=Math.max(8,Math.min(mx,window.innerWidth-rect.width-8))+'px';
+  epop.style.top=Math.max(52,Math.min(my,window.innerHeight-rect.height-8))+'px';
+  updateStats();
 }
 function closeEpop(){epop.classList.remove('open');selE=null;}
-function updateELabel(){const e=edges.find(e=>e.id===selE);if(e){e.label=document.getElementById('ep-lbl').value;renderEdges();}}
+function updateELabel(){
+  const e=edges.find(item=>item.id===selE);
+  if(!e)return;
+  e.label=document.getElementById('ep-lbl').value.slice(0,80);
+  renderEdges();snapshot();
+}
 function setEType(t){
-  const e=edges.find(e=>e.id===selE);if(!e)return;
+  const e=edges.find(item=>item.id===selE);if(!e)return;
   e.type=t;e.col=ECOL[t]||e.col;
   document.querySelectorAll('.epb').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  renderEdgeMapping();
   renderEdges();snapshot();
+}
+function edgeTypeGroup(type){
+  const value=String(type||'').toLowerCase().replace(/\s+/g,'').replace(/\(.*\)$/,'');
+  if(/(tinyint|smallint|mediumint|bigint|int|serial)/.test(value))return'integer';
+  if(/(decimal|numeric|number|float|double|real)/.test(value))return'numeric';
+  if(/(char|text|varchar|clob|string)/.test(value))return'text';
+  if(/(uuid)/.test(value))return'uuid';
+  if(/(bool)/.test(value))return'boolean';
+  if(/(date|time)/.test(value))return'temporal';
+  return value;
+}
+function renderEdgeMapping(){
+  const relation=edges.find(item=>item.id===selE);
+  const panel=document.getElementById('ep-map');
+  const rows=document.getElementById('ep-map-rows');
+  const note=document.getElementById('ep-map-note');
+  const add=document.getElementById('ep-add-map');
+  if(!relation||!panel||!rows)return;
+  rows.replaceChildren();
+  const parent=nodes.find(item=>item.id===relation.from);
+  const child=nodes.find(item=>item.id===relation.to);
+  if(!parent||!child)return;
+
+  if(relation.type==='mm'){
+    note.textContent='Many-to-many is a conceptual link. Model it with a junction table and connect each side to that table before exporting SQL.';
+    add.hidden=true;
+    setEdgeMapStatus('No direct foreign key is generated for a many-to-many line.','warn');
+    return;
+  }
+
+  note.textContent='Parent: '+parent.name+' → Child: '+child.name+'. Pair the referenced parent column with its foreign-key column in the child table.';
+  add.hidden=false;
+  const fromFields=Array.isArray(relation.fromFields)?relation.fromFields:[];
+  const toFields=Array.isArray(relation.toFields)?relation.toFields:[];
+  const count=Math.min(fromFields.length,toFields.length);
+  for(let i=0;i<count;i++)addEdgeMapRow(fromFields[i],toFields[i],false);
+  if(!count){
+    setEdgeMapStatus('No column mapping. This relationship will remain visual-only in SQL exports.','');
+  }else{
+    setEdgeMapStatus(count+' column pair(s) mapped.','');
+  }
+}
+function setEdgeMapStatus(message,tone){
+  const status=document.getElementById('ep-map-status');
+  if(!status)return;
+  status.textContent=message;
+  status.className=tone||'';
+}
+function addEdgeMapRow(parentValue,childValue,persist=true){
+  const relation=edges.find(item=>item.id===selE);
+  if(!relation||relation.type==='mm')return;
+  const parent=nodes.find(item=>item.id===relation.from);
+  const child=nodes.find(item=>item.id===relation.to);
+  if(!parent||!child)return;
+
+  const row=document.createElement('div');
+  row.className='ep-map-row';
+  const parentSelect=document.createElement('select');
+  parentSelect.setAttribute('aria-label','Referenced parent column');
+  const childSelect=document.createElement('select');
+  childSelect.setAttribute('aria-label','Foreign-key child column');
+
+  const fillOptions=(select,fields,selected,label)=>{
+    const placeholder=document.createElement('option');
+    placeholder.value='';placeholder.textContent=label;
+    select.appendChild(placeholder);
+    fields.forEach(field=>{
+      const option=document.createElement('option');
+      option.value=field.n;
+      option.textContent=field.n+' ('+field.t+')';
+      if(field.n===selected)option.selected=true;
+      select.appendChild(option);
+    });
+  };
+  fillOptions(parentSelect,parent.fields,parentValue||'','Choose parent column');
+  fillOptions(childSelect,child.fields,childValue||'','Choose child column');
+
+  // Keep blank option selected when there is no saved mapping.
+  if(!parentValue)parentSelect.value='';
+  if(!childValue)childSelect.value='';
+  const remove=document.createElement('button');
+  remove.type='button';remove.className='ep-map-remove';remove.textContent='×';
+  remove.title='Remove column pair';
+  remove.setAttribute('aria-label','Remove column pair');
+  parentSelect.addEventListener('change',persistEdgeMappings);
+  childSelect.addEventListener('change',persistEdgeMappings);
+  remove.addEventListener('click',()=>{row.remove();persistEdgeMappings();});
+  row.append(parentSelect,childSelect,remove);
+  document.getElementById('ep-map-rows').appendChild(row);
+  if(persist)persistEdgeMappings();
+}
+function persistEdgeMappings(){
+  const relation=edges.find(item=>item.id===selE);
+  if(!relation)return;
+  const parent=nodes.find(item=>item.id===relation.from);
+  const child=nodes.find(item=>item.id===relation.to);
+  if(!parent||!child)return;
+
+  const parentFields=new Map(parent.fields.map(field=>[field.n,field]));
+  const childFields=new Map(child.fields.map(field=>[field.n,field]));
+  const parentSeen=new Set(),childSeen=new Set();
+  const from=[],to=[],warnings=[];
+  let incomplete=0;
+
+  document.querySelectorAll('#ep-map-rows .ep-map-row').forEach(row=>{
+    const selects=row.querySelectorAll('select');
+    const fromName=selects[0]?.value||'';
+    const toName=selects[1]?.value||'';
+    if(!fromName&&!toName){incomplete++;return;}
+    if(!fromName||!toName){incomplete++;return;}
+    if(!parentFields.has(fromName)||!childFields.has(toName)){warnings.push('A selected field no longer exists.');return;}
+    if(parentSeen.has(fromName)||childSeen.has(toName)){warnings.push('Each column can appear only once in a mapping.');return;}
+    parentSeen.add(fromName);childSeen.add(toName);
+    from.push(fromName);to.push(toName);
+    if(edgeTypeGroup(parentFields.get(fromName).t)!==edgeTypeGroup(childFields.get(toName).t)){
+      warnings.push(fromName+' and '+toName+' have different data types.');
+    }
+  });
+
+  if(warnings.some(message=>message.includes('only once')||message.includes('no longer exists'))){
+    setEdgeMapStatus(warnings.join(' '),'error');
+    return;
+  }
+  relation.fromFields=from;
+  relation.toFields=to;
+  snapshot();
+  const messages=[];
+  if(from.length)messages.push(from.length+' valid column pair(s) saved.');
+  else messages.push('No column mapping. This relationship remains visual-only in SQL export.');
+  if(incomplete)messages.push(incomplete+' incomplete pair(s) ignored.');
+  if(warnings.length)messages.push('Type warning: '+warnings.join(' '));
+  setEdgeMapStatus(messages.join(' '),warnings.length?'warn':'');
 }
 function delSelEdge(){
   if(!selE)return;
