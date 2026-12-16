@@ -82,7 +82,7 @@ test('preserves composite UNIQUE constraints as a group', () => {
     ' email TEXT NOT NULL,',
     ' CONSTRAINT uq_tenant_email UNIQUE (tenant_id, email)',
     ');'
-  ].join('\\n'));
+  ].join('\n'));
 
   const account = schema.tables[0];
   assert.deepEqual(account.uniqueConstraints, [['tenant_id', 'email']]);
@@ -101,7 +101,7 @@ test('defers PostgreSQL and MySQL foreign keys until all referenced tables exist
     ' purchase_id INTEGER REFERENCES purchase(id)',
     ');',
     'CREATE TABLE purchase (id INTEGER PRIMARY KEY);'
-  ].join('\\n'));
+  ].join('\n'));
 
   for (const dialect of ['postgres', 'mysql']) {
     const sql = Core.buildSQL(schema, dialect);
