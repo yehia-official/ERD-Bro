@@ -48,11 +48,19 @@ export async function POST(
 
   if (error) return NextResponse.json({ error: "Could not create invitation." }, { status: 500 });
 
-  const origin = request.headers.get("origin") || process.env.NEXT_PUBLIC_APP_URL;
-  if (!origin) return NextResponse.json({ error: "Set NEXT_PUBLIC_APP_URL before creating invitations." }, { status: 500 });
+  const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (!configuredAppUrl) return NextResponse.json({ error: "Set NEXT_PUBLIC_APP_URL before creating invitations." }, { status: 500 });
+
+  let appOrigin: URL;
+  try {
+    appOrigin = new URL(configuredAppUrl);
+    if (process.env.NODE_ENV === "production" && appOrigin.protocol !== "https:") throw new Error("HTTPS is required.");
+  } catch {
+    return NextResponse.json({ error: "NEXT_PUBLIC_APP_URL must be a trusted absolute URL." }, { status: 500 });
+  }
 
   return NextResponse.json({
-    invitationUrl: new URL("/invite/" + token, origin).toString(),
+    invitationUrl: new URL("/invite/" + token, appOrigin).toString(),
     expiresInDays: 7,
     delivery: "copy-link"
   }, { status: 201 });
