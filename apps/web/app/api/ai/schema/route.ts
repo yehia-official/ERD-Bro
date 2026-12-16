@@ -96,6 +96,31 @@ export async function POST(request: NextRequest) {
   if (schemaBytes > 120_000) {
     return NextResponse.json({ error: "The current schema is too large to send for AI review. Reduce the project or omit its existing model." }, { status: 413 });
   }
+  const safeContext = schemaPayload && typeof schemaPayload === "object"
+    ? (() => {
+        const record = schemaPayload as Record<string, unknown>;
+        const sourceNodes = Array.isArray(record.nodes) ? record.nodes.slice(0, 50) : [];
+        const sourceEdges = Array.isArray(record.edges) ? record.edges.slice(0, 200) : [];
+        return {
+          tables: sourceNodes.map((value) => {
+            const table = value && typeof value === "object" ? value as Record<string, unknown> : {};
+            const data = table.data && typeof table.data === "object" ? table.data as Record<string, unknown> : {};
+            return {
+              name: String(data.label || "").slice(0, 80),
+              fields: Array.isArray(data.fields) ? data.fields.slice(0, 80).map((field) => String(field).slice(0, 120)) : []
+            };
+          }),
+          relationships: sourceEdges.map((value) => {
+            const edge = value && typeof value === "object" ? value as Record<string, unknown> : {};
+            return {
+              from: String(edge.source || "").slice(0, 80),
+              to: String(edge.target || "").slice(0, 80),
+              label: String(edge.label || "").slice(0, 80)
+            };
+          })
+        };
+      })()
+    : null;
 
   const { data: membership, error: membershipError } = await auth.supabase
     .from("project_members")
@@ -134,7 +159,7 @@ export async function POST(request: NextRequest) {
           role: "user",
           content: JSON.stringify({
             request: input.data.prompt,
-            existingSchema: input.data.existingSchema ?? null,
+            existingSchema: safeContext,
             instruction: "Return a proposed relational model. Do not execute or mutate the current project."
           })
         }
