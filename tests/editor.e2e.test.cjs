@@ -121,8 +121,8 @@ test('editor completes the SQL-to-shareable-diagram workflow', async () => {
     // SQL export should include the imported table definitions and keys.
     await page.locator('#tb-exp button[title="SQL"]').click();
     const generatedSql = await page.locator('#sql-out').inputValue();
-    assert.match(generatedSql, /CREATE TABLE customer/i);
-    assert.match(generatedSql, /CREATE TABLE purchase_item/i);
+    assert.ok(generatedSql.includes('CREATE TABLE "customer"'));
+    assert.ok(generatedSql.includes('CREATE TABLE "purchase_item"'));
     assert.match(generatedSql, /PRIMARY KEY/i);
     assert.match(generatedSql, /FOREIGN KEY/i, 'SQL export should preserve imported relationships as constraints');
     await page.locator('#m-exsql .mbtn').first().click();
