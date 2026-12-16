@@ -1312,9 +1312,13 @@ function fitAll(){
   const mnx=Math.min(...xs)-50,mxx=Math.max(...xs)+280;
   const mny=Math.min(...ys)-50,mxy=Math.max(...ys)+420;
   const W=VP.clientWidth,H=VP.clientHeight;
-  scale=Math.min(W/(mxx-mnx),H/(mxy-mny))*.88;
+  const panel=document.getElementById('panel');
+  const panelVisible=panel&&getComputedStyle(panel).display!=='none';
+  const leftInset=panelVisible?panel.getBoundingClientRect().right+16:0;
+  const usableW=Math.max(1,W-leftInset);
+  scale=Math.min(usableW/(mxx-mnx),H/(mxy-mny))*.88;
   scale=Math.max(.15,Math.min(1.5,scale));
-  panX=(W-(mxx-mnx)*scale)/2-mnx*scale;
+  panX=leftInset+(usableW-(mxx-mnx)*scale)/2-mnx*scale;
   panY=(H-(mxy-mny)*scale)/2-mny*scale;
   applyT();renderEdges();
 }
