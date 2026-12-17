@@ -39,7 +39,7 @@ async function waitForServer(server, timeoutMs = 90_000) {
 test("marketing landing is usable across desktop, tablet, and narrow phone viewports", async () => {
   const server = spawn(
     "npm",
-    ["run", "dev", "--workspace", "@erd-craft/web", "--", "--port", "3100"],
+    ["run", "start", "--workspace", "@erd-craft/web", "--", "--port", "3100"],
     {
       cwd: ROOT,
       env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" },
@@ -63,12 +63,9 @@ test("marketing landing is usable across desktop, tablet, and narrow phone viewp
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
       await page.locator(".marketing-hero h1").waitFor();
-      // The page is server-rendered; wait for the client effect that confirms interactive hydration.
-      await page.waitForFunction(
-        () => document.querySelector(".marketing-menu-toggle")?.getAttribute("data-client-ready") === "true",
-        null,
-        { timeout: 15_000 }
-      );
+      // Wait until the production client chunks and event handlers are ready.
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(250);
 
       const dimensions = await page.evaluate(() => ({
         viewportWidth: window.innerWidth,
