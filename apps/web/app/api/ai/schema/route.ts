@@ -86,7 +86,17 @@ export async function POST(request: NextRequest) {
   const auth = await getAuthenticatedRequest(request);
   if (!auth) return unauthorized();
 
-  const input = RequestSchema.safeParse(await request.json().catch(() => null));
+  const rawBody = await request.text();
+  if (Buffer.byteLength(rawBody, "utf8") > 512_000) {
+    return NextResponse.json({ error: "The AI request is too large. Limit prompts and schema context to 512 KB." }, { status: 413 });
+  }
+  let requestBody: unknown = null;
+  try {
+    requestBody = JSON.parse(rawBody);
+  } catch {
+    return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 });
+  }
+  const input = RequestSchema.safeParse(requestBody);
   if (!input.success) {
     return NextResponse.json({ error: "Provide a valid project ID and a schema brief of 12–6000 characters." }, { status: 400 });
   }
