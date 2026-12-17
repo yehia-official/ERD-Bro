@@ -19,7 +19,7 @@ export type ValidationResult<T> =
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]{0,62}$/;
 
 export function fieldColumnName(value: string): string | null {
-  const firstPart = value.includes("·") ? value.split("·", 1)[0] : value.trim().split(/\s+/, 1)[0];
+  const firstPart = (value.includes("·") ? value.split("·", 1)[0] : value.trim().split(/\s+/, 1)[0]) ?? "";
   const name = firstPart.trim();
   return IDENTIFIER.test(name) ? name : null;
 }
