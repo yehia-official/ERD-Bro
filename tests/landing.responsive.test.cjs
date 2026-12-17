@@ -63,9 +63,12 @@ test("marketing landing is usable across desktop, tablet, and narrow phone viewp
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
       await page.locator(".marketing-hero h1").waitFor();
-      // Wait for the client bundle and its delegated React handlers, not only server HTML.
-      await page.waitForLoadState("networkidle");
-      await page.waitForTimeout(200);
+      // The page is server-rendered; wait for the client effect that confirms interactive hydration.
+      await page.waitForFunction(
+        () => document.querySelector(".marketing-menu-toggle")?.getAttribute("data-client-ready") === "true",
+        null,
+        { timeout: 15_000 }
+      );
 
       const dimensions = await page.evaluate(() => ({
         viewportWidth: window.innerWidth,
