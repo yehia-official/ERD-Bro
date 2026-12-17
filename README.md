@@ -93,6 +93,17 @@ The editor is arranged as a workbench around the same schema model: a schema sou
 | **SQL Output** | Generate and download PostgreSQL, MySQL 8, or SQLite DDL. It does not connect to a database or execute migrations. |
 | **Share Schema** | Create a portable URL containing the schema snapshot. This is link-based sharing, not live multi-user collaboration. |
 
+## Schema change review
+
+The modern project workspace now includes a first **Visual Schema Diff + Migration Safety Review** workflow. Open a project and choose **Review schema changes** to compare a current PostgreSQL DDL snapshot with a proposed migration.
+
+- Structural diff for tables, columns, and indexes.
+- Deterministic findings for destructive drops, risky type narrowing, required-column additions, NOT NULL enforcement, renames, and foreign-key validation.
+- Unsupported SQL is surfaced for manual review rather than silently treated as safe.
+- The analysis is authenticated by project membership and runs without executing SQL or calling an AI provider.
+
+This is an initial PostgreSQL DDL subset, not live database introspection or a full migration simulator. It cannot inspect production rows, lock behavior, query plans, table rewrite cost, or rollback readiness. **No high-risk rule detected** does not mean a migration is safe to deploy. See [Schema Change Review](docs/schema-change-review.md) for supported statements and limitations.
+
 ## Modern platform architecture
 
 The repository now contains a separate modern application and a dedicated real-time collaboration process. The legacy static editor is retained as a compatibility path.
