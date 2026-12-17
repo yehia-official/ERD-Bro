@@ -19,6 +19,7 @@ import {
   Position
 } from "@xyflow/react";
 import { HocuspocusProvider } from "@hocuspocus/provider";
+import { SchemaInspector } from "./schema-inspector";
 import * as Y from "yjs";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -171,6 +172,8 @@ export function CollaborativeEditor({
   const [aiBusy, setAiBusy] = useState(false);
   const [inviteUrl, setInviteUrl] = useState("");
   const [inviteBusy, setInviteBusy] = useState(false);
+  const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [proposalPreview, setProposalPreview] = useState<{
     title: string;
     summary: string;
@@ -180,6 +183,23 @@ export function CollaborativeEditor({
   } | null>(null);
   const [notice, setNotice] = useState("");
   const readOnly = role === "viewer";
+  const selectedTable = nodes.find((node) => node.id === selectedTableId) || null;
+  const selectedEdge = edges.find((edge) => edge.id === selectedEdgeId) || null;
+  const selectedRelationship = selectedEdge ? {
+    id: selectedEdge.id,
+    source: selectedEdge.source,
+    target: selectedEdge.target,
+    label: String(selectedEdge.label || ""),
+    fromFields: selectedEdge.data?.fromFields || [],
+    toFields: selectedEdge.data?.toFields || [],
+    cardinality: selectedEdge.data?.cardinality || "1m"
+  } : null;
+  const relationshipSourceTable = selectedEdge
+    ? nodes.find((node) => node.id === selectedEdge.source) || null
+    : null;
+  const relationshipTargetTable = selectedEdge
+    ? nodes.find((node) => node.id === selectedEdge.target) || null
+    : null;
 
   useEffect(() => {
     const doc = new Y.Doc();
@@ -286,6 +306,57 @@ export function CollaborativeEditor({
       position: { x: 170 + offset, y: 360 + offset },
       data: { label: "new_table", fields: ["id · UUID · PK", "created_at · TIMESTAMP"] }
     }]);
+    setSelectedTableId(id);
+    setSelectedEdgeId(null);
+  }
+
+  function saveSelectedTable(name: string, fields: string[]) {
+    if (readOnly || !selectedTableId) return;
+    setNodes((current) => current.map((node) => node.id === selectedTableId
+      ? { ...node, data: { ...node.data, label: name, fields } }
+      : node));
+    setNotice("Table changes are saved to the shared diagram.");
+  }
+
+  function deleteSelectedTable() {
+    if (readOnly || !selectedTable) return;
+    if (!window.confirm("Delete table '" + selectedTable.data.label + "' and its connected relationships?")) return;
+    const id = selectedTable.id;
+    setNodes((current) => current.filter((node) => node.id !== id));
+    setEdges((current) => current.filter((edge) => edge.source !== id && edge.target !== id));
+    setSelectedTableId(null);
+    setNotice("Table and connected relationships removed from the shared diagram.");
+  }
+
+  function saveSelectedRelationship(draft: {
+    label: string;
+    cardinality: "1m" | "11" | "mm";
+    fromFields: string[];
+    toFields: string[];
+  }) {
+    if (readOnly || !selectedEdgeId) return;
+    setEdges((current) => current.map((edge) => edge.id === selectedEdgeId
+      ? {
+          ...edge,
+          label: draft.label,
+          data: {
+            ...edge.data,
+            fromFields: draft.fromFields,
+            toFields: draft.toFields,
+            cardinality: draft.cardinality
+          }
+        }
+      : edge));
+    setNotice("Relationship changes are saved to the shared diagram.");
+  }
+
+  function deleteSelectedRelationship() {
+    if (readOnly || !selectedEdge) return;
+    if (!window.confirm("Delete this relationship from the shared diagram?")) return;
+    const id = selectedEdge.id;
+    setEdges((current) => current.filter((edge) => edge.id !== id));
+    setSelectedEdgeId(null);
+    setNotice("Relationship removed from the shared diagram.");
   }
 
   async function generateWithAI(event: FormEvent<HTMLFormElement>) {
@@ -359,6 +430,8 @@ export function CollaborativeEditor({
     if (!window.confirm("Apply '" + proposalPreview.title + "' to the shared project? This replaces the current diagram for everyone connected.")) return;
     setNodes(proposalPreview.nodes);
     setEdges(proposalPreview.edges);
+    setSelectedTableId(null);
+    setSelectedEdgeId(null);
     setNotice(proposalPreview.warnings.length
       ? "Proposal applied with " + proposalPreview.warnings.length + " review warning(s)."
       : "AI schema proposal applied to the shared document.");
@@ -429,10 +502,27 @@ export function CollaborativeEditor({
         <div className="sidebar-divider" />
         <div className="sidebar-title"><span>PROJECT DATA</span><small>{nodes.length} TABLES</small></div>
         {nodes.map((node) => (
-          <div className="table-list-item" key={node.id}>
+          <button
+            type="button"
+            className={"table-list-item" + (selectedTableId === node.id ? " selected" : "")}
+            key={node.id}
+            onClick={() => { setSelectedTableId(node.id); setSelectedEdgeId(null); }}
+          >
             <b>{node.data.label}</b><small>{node.data.fields.length} fields</small>
-          </div>
+          </button>
         ))}
+        <SchemaInspector
+          table={selectedTable ? { id: selectedTable.id, label: selectedTable.data.label, fields: selectedTable.data.fields } : null}
+          relationship={selectedRelationship}
+          sourceTable={relationshipSourceTable ? { label: relationshipSourceTable.data.label, fields: relationshipSourceTable.data.fields } : null}
+          targetTable={relationshipTargetTable ? { label: relationshipTargetTable.data.label, fields: relationshipTargetTable.data.fields } : null}
+          readOnly={readOnly}
+          onSaveTable={saveSelectedTable}
+          onDeleteTable={deleteSelectedTable}
+          onSaveRelationship={saveSelectedRelationship}
+          onDeleteRelationship={deleteSelectedRelationship}
+          onClearSelection={() => { setSelectedTableId(null); setSelectedEdgeId(null); }}
+        />
         <button className="outline-button" onClick={addTable} disabled={readOnly}>+ Add table</button>
         <div className="sidebar-foot">Yjs CRDT document<br />PostgreSQL persistence</div>
       </aside>
@@ -458,6 +548,9 @@ export function CollaborativeEditor({
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
+            onNodeClick={(_, node) => { setSelectedTableId(node.id); setSelectedEdgeId(null); }}
+            onEdgeClick={(_, edge) => { setSelectedEdgeId(edge.id); setSelectedTableId(null); }}
+            onPaneClick={() => { setSelectedTableId(null); setSelectedEdgeId(null); }}
             nodesDraggable={!readOnly}
             nodesConnectable={!readOnly}
             elementsSelectable
