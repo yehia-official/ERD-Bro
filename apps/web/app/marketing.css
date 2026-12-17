@@ -718,6 +718,7 @@
 
 @media (max-width:760px) {
   .marketing-nav {
+    position:relative;
     width:calc(100% - 40px);
     height:66px;
     gap:12px;
