@@ -155,7 +155,7 @@ begin
 
   insert into public.project_members(project_id, user_id, role)
   values (invitation.project_id, current_user_id, invitation.role)
-  on conflict (project_id, user_id) do update set role = excluded.role;
+  on conflict (project_id, user_id) do nothing;
 
   update public.project_invitations
   set accepted_at = now()
