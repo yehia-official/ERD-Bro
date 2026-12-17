@@ -63,6 +63,8 @@ test("marketing landing is usable across desktop, tablet, and narrow phone viewp
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
       await page.locator(".marketing-hero h1").waitFor();
+      // The route is server-rendered; allow React to hydrate event handlers before interaction checks.
+      await page.waitForTimeout(350);
 
       const dimensions = await page.evaluate(() => ({
         viewportWidth: window.innerWidth,
