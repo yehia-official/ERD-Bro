@@ -26,6 +26,26 @@ jobs:
       - name: Run schema engine tests
         run: node --test tests/schema-core.test.cjs
 
+  modern-platform:
+    name: TypeScript platform build, tests, and typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install workspace dependencies
+        run: npm install --no-audit --no-fund
+      - name: Typecheck all TypeScript applications
+        run: npm run typecheck
+      - name: Run schema, contract, and collaboration tests
+        run: npm test
+      - name: Build the Next.js app and collaboration service
+        run: npm run build
+
   browser-regression:
     name: Chromium end-to-end checks
     runs-on: ubuntu-latest

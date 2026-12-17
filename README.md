@@ -2,9 +2,9 @@
 
 # ERD Craft
 
-### Design database schemas visually. Understand the relationships. Share the result.
+### Design schemas visually. Generate with AI. Collaborate in real time.
 
-**A browser-based Entity Relationship Diagram editor for turning table definitions into a clear, editable schema map — without an account or backend.**
+**ERD Craft combines a modern TypeScript application with a preserved lightweight browser editor: a validated schema engine, secure AI-assisted modeling, and multi-user collaboration.**
 
 [![Open live editor](https://img.shields.io/badge/Live%20Editor-Open%20ERD%20Craft-7DD87D?style=for-the-badge)](https://erd-craft.vercel.app/editor.html)
 [![HTML](https://img.shields.io/badge/HTML5-Static%20app-E34F26?logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
@@ -23,9 +23,12 @@
 
 See the structure, not just the SQL.
 
-Database design often starts in text — table definitions, keys, and relationship statements — while the design conversation happens visually. ERD Craft brings those two views closer together.
+Database design often starts in text — table definitions, keys, and relationship statements — while the design conversation happens visually. ERD Craft brings those two views together, and now supports two ways to work:
 
-Create entities on a canvas, define their fields, connect and map relationships, inspect the model, preview synthetic data, and generate dialect-aware DDL. The editor now wraps its schema engine in a local-first workspace with a code workbench, rule-based assistant, data explorer, health checks, and a right-side schema inspector. It remains deliberately lightweight: plain HTML, CSS, and JavaScript, with no application backend or sign-up flow.
+- **Legacy browser editor:** a no-account static editor at /editor.html, including visual modeling, validated SQL import/export, local autosave, and snapshot links.
+- **Modern platform:** a Next.js + React + TypeScript workspace with project accounts, server-side OpenAI schema proposals, Supabase-backed access control, and Yjs/Hocuspocus live collaboration.
+
+The old editor remains available while the modern platform is introduced as a separate application.
 
 ## ✦ From schema to shareable diagram
 
@@ -89,6 +92,45 @@ The editor is arranged as a workbench around the same schema model: a schema sou
 | **SQL / Code Gen** | Edit supported CREATE TABLE statements and replace the current diagram after confirmation; refresh SQL from the current model. |
 | **SQL Output** | Generate and download PostgreSQL, MySQL 8, or SQLite DDL. It does not connect to a database or execute migrations. |
 | **Share Schema** | Create a portable URL containing the schema snapshot. This is link-based sharing, not live multi-user collaboration. |
+
+## Modern platform architecture
+
+The repository now contains a separate modern application and a dedicated real-time collaboration process. The legacy static editor is retained as a compatibility path.
+
+| Layer | Technology | Responsibility |
+| --- | --- | --- |
+| Web application | Next.js 16.5.2 · React 19.3.1 · TypeScript 6.0.3 | Authenticated project dashboard, schema workspace, API routes, typed client components. |
+| Visual graph | `@xyflow/react` 13.0.3 | Table nodes, relationship edges, graph editing, minimap, and viewport controls. |
+| AI backend | OpenAI Node SDK 7.76.0 · Responses API · Structured Outputs | Propose a normalized schema through a server-only API route; users review it before applying it. |
+| Identity and authorization | Supabase Auth · PostgreSQL RLS | Email-link authentication, project roles, owner/editor/viewer access, and invitations. |
+| Live collaboration | Yjs 13.6.27 · Hocuspocus 4.7.1 | CRDT-based shared documents, live awareness/presence, read-only viewers, and WebSocket synchronization. |
+| Durable collaboration state | PostgreSQL | Persist binary Yjs updates using a dedicated, least-privilege database role. |
+
+### AI request path
+
+1. The browser sends a short brief and a bounded, sanitized schema summary to the Next.js API.
+2. The server validates the Supabase access token and project membership.
+3. A database-backed per-user quota is consumed before calling the provider.
+4. The OpenAI key stays on the server. The Responses API returns a strict JSON-schema proposal.
+5. Zod checks table names, fields, relationship targets, and mapped columns.
+6. The user reviews the proposal and explicitly chooses whether to replace the shared diagram.
+
+The AI endpoint does not execute SQL, connect to a production database, or apply changes automatically. The schema context sent to OpenAI contains table/field metadata and relationships, not row data. Review the model/provider privacy terms before sending confidential schema designs.
+
+### Collaboration request path
+
+- Each project has a separate Yjs document named `project:<uuid>`.
+- Hocuspocus validates the Supabase JWT and current project membership on connect.
+- Viewer-role connections are read-only; edit messages re-check membership.
+- Yjs updates are stored as binary state in PostgreSQL so concurrent edits converge instead of overwriting whole JSON snapshots.
+- Awareness broadcasts online collaborators and presence. It is not a substitute for authorization.
+- The collaboration process uses a dedicated PostgreSQL role limited to the collaboration state table, not the database owner.
+
+This is live multi-user collaboration code, but it is not online in production until Supabase, OpenAI, the database role, and a persistent WebSocket host are configured.
+
+### Set up the modern platform
+
+See [Modern platform setup](docs/modern-platform-setup.md) for environment variables, Supabase migration, local development, deployment boundaries, and operational checks.
 
 ## Schema engine and SQL boundaries
 
