@@ -87,11 +87,15 @@ const server = new Server({
       throw new Error("Origin is not allowed to connect to ERD Craft collaboration.");
     }
   },
-  async onAuthenticate({ documentName, token, connection }) {
+  async onAuthenticate(data) {
+    const { documentName, token } = data;
     const projectId = parseProjectDocumentName(documentName);
     if (!projectId) throw new Error("Invalid collaboration document name.");
 
     const context = await authorize(token, projectId);
+    // Hocuspocus v4 exposes this connection property at runtime. The
+    // published 4.7.1 payload type omits it, so keep the assertion local.
+    const connection = (data as typeof data & { connection: { readOnly: boolean } }).connection;
     connection.readOnly = context.role === "viewer";
     return context;
   },
