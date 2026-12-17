@@ -1,5 +1,5 @@
-import { ProjectDashboard } from "@/components/project-dashboard";
+import { MarketingLanding } from "@/components/marketing-landing";
 
 export default function HomePage() {
-  return <ProjectDashboard />;
+  return <MarketingLanding />;
 }
