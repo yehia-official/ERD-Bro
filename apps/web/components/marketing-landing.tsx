@@ -176,6 +176,7 @@ function LocalCloudCard() {
 export function MarketingLanding() {
   const shellRef = useRef<HTMLElement | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const root = shellRef.current;
@@ -195,6 +196,15 @@ export function MarketingLanding() {
     targets.forEach((target) => observer.observe(target));
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     let frame = 0;
@@ -230,16 +240,30 @@ export function MarketingLanding() {
       <div className="marketing-ambient" aria-hidden="true"><i /><i /><i /></div>
       <header className="marketing-nav">
         <Brand />
-        <nav className="marketing-nav-links" aria-label="Main navigation">
-          <a href="#features">Features</a>
-          <a href="#workspace">AI Workspace</a>
-          <a href="#integrations">Integrations</a>
-          <a href="#engineering">Engineering</a>
+        <nav className={"marketing-nav-links" + (mobileMenuOpen ? " is-open" : "")} id="marketing-navigation" aria-label="Main navigation">
+          <a href="#features" onClick={() => setMobileMenuOpen(false)}>Features</a>
+          <a href="#workspace" onClick={() => setMobileMenuOpen(false)}>AI Workspace</a>
+          <a href="#integrations" onClick={() => setMobileMenuOpen(false)}>Integrations</a>
+          <a href="#engineering" onClick={() => setMobileMenuOpen(false)}>Engineering</a>
+          <div className="marketing-mobile-nav-actions">
+            <Link href="/workspace" className="marketing-mobile-signin" onClick={() => setMobileMenuOpen(false)}>Sign in</Link>
+            <Link href="/workspace" className="marketing-mobile-cta" onClick={() => setMobileMenuOpen(false)}>Launch Workspace <span>↗</span></Link>
+          </div>
         </nav>
         <div className="marketing-nav-actions">
           <Link href="/workspace" className="marketing-signin">Sign in</Link>
           <Link href="/workspace" className="marketing-nav-cta">Launch Workspace <span>↗</span></Link>
         </div>
+        <button
+          type="button"
+          className={"marketing-menu-toggle" + (mobileMenuOpen ? " is-open" : "")}
+          aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="marketing-navigation"
+          onClick={() => setMobileMenuOpen((open) => !open)}
+        >
+          <span /><span /><span />
+        </button>
       </header>
 
       <section className="marketing-hero" data-motion="hero">
