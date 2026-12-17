@@ -72,9 +72,9 @@ export default function ProjectMigrationReviewPage({ params }: { params: Promise
 
   if (!authLoaded) return <main className="loading-screen"><span className="loading-dot" />Loading your session…</main>;
   if (!session) {
-    return <main className="loading-screen"><p>Sign in from the <Link href="/">project dashboard</Link> to review this project.</p></main>;
+    return <main className="loading-screen"><p>Sign in from the <Link href="/workspace">project workspace</Link> to review this project.</p></main>;
   }
-  if (error) return <main className="loading-screen"><p>{error}</p><Link href="/">Back to projects</Link></main>;
+  if (error) return <main className="loading-screen"><p>{error}</p><Link href="/workspace">Back to projects</Link></main>;
   if (!project || !projectId) return <main className="loading-screen"><span className="loading-dot" />Loading project permissions…</main>;
 
   return (
