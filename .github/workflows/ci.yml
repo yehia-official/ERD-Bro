@@ -49,7 +49,7 @@ jobs:
   browser-regression:
     name: Chromium end-to-end checks
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -57,7 +57,10 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
+
+      - name: Install web workspace dependencies
+        run: npm install --no-audit --no-fund
 
       - name: Install pinned Playwright
         run: npm install --global playwright@1.66.0
@@ -70,6 +73,9 @@ jobs:
 
       - name: Run browser regression
         run: node --test tests/editor.e2e.test.cjs
+
+      - name: Run responsive landing page checks
+        run: node --test tests/landing.responsive.test.cjs
 
       - name: Upload screenshots and browser recording
         if: always()
