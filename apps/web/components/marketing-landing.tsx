@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 
 const capabilities = [
   {
@@ -54,11 +57,19 @@ function SectionHeading({ eyebrow, title, copy }: { eyebrow: string; title: stri
 }
 
 function ProductPreview() {
+  const [selectedTable, setSelectedTable] = useState("orders");
+  const tableInsights: Record<string, { title: string; copy: string }> = {
+    users: { title: "Keep identity in one place", copy: "User details live once. Orders can reference the same user through a foreign key." },
+    orders: { title: "Make every order traceable", copy: "The user_id mapping connects each order to its owner without duplicating user data." },
+    products: { title: "Separate catalogue from sales", copy: "Product details stay reusable while order items preserve what was purchased." },
+    order_items: { title: "Model the many-to-many", copy: "A junction table connects orders and products, with quantity stored on the relationship." }
+  };
+  const insight = tableInsights[selectedTable] || tableInsights.orders;
   return (
     <div className="marketing-product-window" aria-label="Illustrative ERD Craft workspace preview">
       <div className="marketing-window-top">
         <div className="marketing-window-dots"><i /><i /><i /></div>
-        <div className="marketing-window-title"><span className="marketing-mini-mark">E</span> ERD CRAFT <span>/</span> WORKSPACE PREVIEW</div>
+        <div className="marketing-window-title"><span className="marketing-mini-mark">E</span> ERD CRAFT <span>/</span> INTERACTIVE PREVIEW</div>
         <div className="marketing-window-status"><i /> LOCAL PREVIEW</div>
       </div>
       <div className="marketing-workspace-toolbar">
@@ -93,27 +104,27 @@ function ProductPreview() {
             <path d="M176 294 C224 294 218 211 266 211" />
             <circle cx="266" cy="151" r="3" /><circle cx="469" cy="80" r="3" /><circle cx="469" cy="265" r="3" />
           </svg>
-          <div className="marketing-erd-node node-users">
+          <button type="button" className={"marketing-erd-node node-users" + (selectedTable === "users" ? " is-selected" : "")} onClick={() => setSelectedTable("users")} aria-pressed={selectedTable === "users"} aria-label="Inspect users table">
             <div><span className="node-symbol">▦</span><b>users</b><small>3 fields</small></div>
             <ul><li><strong>PK</strong> id <i>UUID</i></li><li>email <i>TEXT</i></li><li>created_at <i>DATE</i></li></ul>
-          </div>
-          <div className="marketing-erd-node node-orders">
+          </button>
+          <button type="button" className={"marketing-erd-node node-orders" + (selectedTable === "orders" ? " is-selected" : "")} onClick={() => setSelectedTable("orders")} aria-pressed={selectedTable === "orders"} aria-label="Inspect orders table">
             <div><span className="node-symbol">▦</span><b>orders</b><small>4 fields</small></div>
             <ul><li><strong>PK</strong> id <i>UUID</i></li><li><strong>FK</strong> user_id <i>UUID</i></li><li>total <i>NUMERIC</i></li><li>status <i>TEXT</i></li></ul>
-          </div>
-          <div className="marketing-erd-node node-products">
+          </button>
+          <button type="button" className={"marketing-erd-node node-products" + (selectedTable === "products" ? " is-selected" : "")} onClick={() => setSelectedTable("products")} aria-pressed={selectedTable === "products"} aria-label="Inspect products table">
             <div><span className="node-symbol">▦</span><b>products</b><small>3 fields</small></div>
             <ul><li><strong>PK</strong> id <i>UUID</i></li><li>name <i>TEXT</i></li><li>price <i>NUMERIC</i></li></ul>
-          </div>
-          <div className="marketing-erd-node node-items">
+          </button>
+          <button type="button" className={"marketing-erd-node node-items" + (selectedTable === "order_items" ? " is-selected" : "")} onClick={() => setSelectedTable("order_items")} aria-pressed={selectedTable === "order_items"} aria-label="Inspect order items table">
             <div><span className="node-symbol">▦</span><b>order_items</b><small>4 fields</small></div>
             <ul><li><strong>PK</strong> id <i>UUID</i></li><li><strong>FK</strong> order_id <i>UUID</i></li><li><strong>FK</strong> product_id <i>UUID</i></li><li>quantity <i>INT</i></li></ul>
-          </div>
-          <div className="marketing-ai-float"><span>✳ SCHEMA INSIGHT</span><b>Use a junction table</b><small>Keep product data separate from each order.</small></div>
+          </button>
+          <div className="marketing-ai-float" aria-live="polite"><span>✳ TABLE INSIGHT</span><b>{insight.title}</b><small>{insight.copy}</small></div>
           <div className="marketing-canvas-legend"><span><i className="legend-blue" /> TABLE</span><span><i className="legend-violet" /> RELATIONSHIP</span><span>DRAG · CONNECT · REVIEW</span></div>
         </div>
       </div>
-      <div className="marketing-window-bottom"><span>Illustrative product view · not a live session</span><span>TABLES 04 <i /> RELATIONSHIPS 03</span></div>
+      <div className="marketing-window-bottom"><span>Illustrative product view · select a table to inspect it</span><span>TABLES 04 <i /> RELATIONSHIPS 03</span></div>
     </div>
   );
 }
@@ -160,8 +171,60 @@ function LocalCloudCard() {
 }
 
 export function MarketingLanding() {
+  const shellRef = useRef<HTMLElement | null>(null);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  useEffect(() => {
+    const root = shellRef.current;
+    if (!root || !("IntersectionObserver" in window)) return;
+
+    const targets = Array.from(root.querySelectorAll<HTMLElement>("[data-reveal]"));
+    targets.forEach((target) => target.classList.add("reveal-on-scroll"));
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.14, rootMargin: "0px 0px -35px 0px" });
+
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    let frame = 0;
+    const updateProgress = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+        setScrollProgress(scrollable > 0 ? Math.min(1, window.scrollY / scrollable) : 0);
+      });
+    };
+    updateProgress();
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    window.addEventListener("resize", updateProgress);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", updateProgress);
+      window.removeEventListener("resize", updateProgress);
+    };
+  }, []);
+
+  function moveSpotlight(event: PointerEvent<HTMLElement>) {
+    if (window.matchMedia("(hover: none)").matches) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left) / bounds.width) * 100;
+    const y = ((event.clientY - bounds.top) / bounds.height) * 100;
+    event.currentTarget.style.setProperty("--pointer-x", x + "%");
+    event.currentTarget.style.setProperty("--pointer-y", y + "%");
+  }
+
   return (
-    <main className="marketing-shell" id="top">
+    <main ref={shellRef} onPointerMove={moveSpotlight} className="marketing-shell" id="top">
+      <div className="marketing-scroll-progress" aria-hidden="true" style={{ transform: "scaleX(" + scrollProgress + ")" }} />
+      <div className="marketing-ambient" aria-hidden="true"><i /><i /><i /></div>
       <header className="marketing-nav">
         <Brand />
         <nav className="marketing-nav-links" aria-label="Main navigation">
@@ -176,7 +239,7 @@ export function MarketingLanding() {
         </div>
       </header>
 
-      <section className="marketing-hero">
+      <section className="marketing-hero" data-motion="hero">
         <div className="marketing-hero-copy">
           <div className="marketing-release-pill"><span>✳</span> VISUAL DATABASE DESIGN · AI-ASSISTED WORKSPACE</div>
           <h1>Design database schemas visually.<span>Build with confidence.</span></h1>
@@ -203,12 +266,12 @@ export function MarketingLanding() {
         </div>
       </section>
 
-      <section className="marketing-proof-strip" aria-label="Technology and formats">
+      <section className="marketing-proof-strip" aria-label="Technology and formats" data-reveal>
         <span className="proof-caption">BUILT AROUND YOUR DATABASE WORKFLOW</span>
         <div>{editorFormats.map((format) => <b key={format}>{format}</b>)}</div>
       </section>
 
-      <section className="marketing-preview-section" id="workspace">
+      <section className="marketing-preview-section" id="workspace" data-reveal>
         <div className="marketing-preview-heading">
           <div><span className="marketing-kicker">A SCHEMA, TWO WAYS TO SEE IT</span><h2>Make the structure<br />impossible to miss.</h2></div>
           <p>Read the model as code. Explore it as a diagram. Keep relationships and key mappings visible while your design evolves.</p>
@@ -217,7 +280,7 @@ export function MarketingLanding() {
         <div className="marketing-preview-caption"><span><i /> VISUAL MODELING</span><span><i /> RELATIONSHIP MAPPING</span><span><i /> SQL-AWARE WORKFLOW</span></div>
       </section>
 
-      <section className="marketing-feature-section" id="features">
+      <section className="marketing-feature-section" id="features" data-reveal>
         <SectionHeading eyebrow="CAPABILITIES / BUILT FOR REAL SCHEMA WORK" title="Engineered for modern engineering teams" copy="A focused set of tools to design, review, and collaborate — with clear boundaries around what each workflow actually does." />
         <div className="marketing-feature-grid">
           {capabilities.map((item) => (
@@ -232,7 +295,7 @@ export function MarketingLanding() {
       </section>
 
       <section className="marketing-deepdive-section">
-        <div className="marketing-deepdive-row">
+        <div className="marketing-deepdive-row" data-reveal>
           <div className="marketing-deepdive-copy">
             <span className="marketing-kicker">DEEP DIVE / AI-ASSISTED MODELING</span>
             <h2>From a rough brief to a schema you can review.</h2>
@@ -246,7 +309,7 @@ export function MarketingLanding() {
           </div>
           <AiFlowCard />
         </div>
-        <div className="marketing-deepdive-row reverse">
+        <div className="marketing-deepdive-row reverse" data-reveal>
           <LocalCloudCard />
           <div className="marketing-deepdive-copy">
             <span className="marketing-kicker">DEEP DIVE / WORK YOUR WAY</span>
@@ -262,7 +325,7 @@ export function MarketingLanding() {
         </div>
       </section>
 
-      <section className="marketing-integrations" id="integrations">
+      <section className="marketing-integrations" id="integrations" data-reveal>
         <div className="marketing-integrations-inner">
           <div>
             <span className="marketing-kicker">INTEGRATIONS & DEVELOPMENT STACK</span>
@@ -278,7 +341,7 @@ export function MarketingLanding() {
         </div>
       </section>
 
-      <section className="marketing-engineering" id="engineering">
+      <section className="marketing-engineering" id="engineering" data-reveal>
         <SectionHeading eyebrow="ENGINEERING / TRUST BY DESIGN" title="Useful tools. Honest boundaries." copy="Schema tooling should make changes easier to understand — not hide the risks or imply work has happened when it has not." />
         <div className="marketing-engineering-grid">
           <article><span className="engineering-icon">⌑</span><b>Private by project</b><p>Authenticated project access is enforced through Supabase membership policies and server-side checks.</p></article>
@@ -287,7 +350,7 @@ export function MarketingLanding() {
         </div>
       </section>
 
-      <section className="marketing-cta-section">
+      <section className="marketing-cta-section" data-reveal>
         <div className="marketing-cta-glow" />
         <span className="marketing-kicker">YOUR NEXT SCHEMA STARTS HERE</span>
         <h2>Ready to craft a clearer data model?</h2>
