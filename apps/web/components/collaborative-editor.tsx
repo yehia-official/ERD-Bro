@@ -233,7 +233,7 @@ export function CollaborativeEditor({
       color: "#8b5cf6"
     });
     awareness.on("change", updatePresence);
-    const tokenRefreshTimer = window.setInterval(() => provider.sendToken(), 4 * 60 * 1000);
+    const tokenRefreshTimer = window.setInterval(() => provider.sendToken(), 60 * 1000);
 
     docRef.current = doc;
     providerRef.current = provider;
