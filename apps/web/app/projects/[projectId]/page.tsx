@@ -40,9 +40,9 @@ export default function ProjectPage({ params }: { params: Promise<{ projectId: s
   }, [session, projectId]);
 
   if (!session) {
-    return <main className="loading-screen"><p>Sign in from the <Link href="/">project dashboard</Link> to open this workspace.</p></main>;
+    return <main className="loading-screen"><p>Sign in from the <Link href="/workspace">project workspace</Link> to open this project.</p></main>;
   }
-  if (error) return <main className="loading-screen"><p>{error}</p><Link href="/">Back to projects</Link></main>;
+  if (error) return <main className="loading-screen"><p>{error}</p><Link href="/workspace">Back to projects</Link></main>;
   if (!project || !projectId) return <main className="loading-screen"><span className="loading-dot" />Loading project and permissions…</main>;
 
   return (
@@ -52,7 +52,7 @@ export default function ProjectPage({ params }: { params: Promise<{ projectId: s
         <div className="workspace-name"><span>PROJECT</span><b>{project.name}</b></div>
         <span className="role-pill">{project.role}</span>
         <Link className="review-nav-button" href={"/projects/" + project.id + "/review"}>Review schema changes ↗</Link>
-        <Link className="ghost-button" href="/">All projects</Link>
+        <Link className="ghost-button" href="/workspace">All projects</Link>
       </header>
       <CollaborativeEditor
         projectId={project.id}
