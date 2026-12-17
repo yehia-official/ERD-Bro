@@ -177,11 +177,6 @@ export function MarketingLanding() {
   const shellRef = useRef<HTMLElement | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [clientReady, setClientReady] = useState(false);
-
-  useEffect(() => {
-    setClientReady(true);
-  }, []);
 
   useEffect(() => {
     const root = shellRef.current;
@@ -265,7 +260,6 @@ export function MarketingLanding() {
           aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={mobileMenuOpen}
           aria-controls="marketing-navigation"
-          data-client-ready={clientReady ? "true" : "false"}
           onClick={() => setMobileMenuOpen((open) => !open)}
         >
           <span /><span /><span />
