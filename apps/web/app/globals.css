@@ -288,3 +288,111 @@ input:focus,textarea:focus { border-color:rgba(96,165,250,.7); box-shadow:0 0 0 
   .schema-inspector textarea { min-height:90px; }
 }
 
+
+
+/* Responsive application shells */
+@media(max-width:760px) {
+  .dashboard-shell { width:calc(100% - 36px); }
+  .workspace-topbar {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-rows:auto auto;
+    align-items:center;
+    gap:7px 9px;
+    height:auto;
+    min-height:62px;
+    flex:0 0 auto;
+    padding:8px 12px;
+  }
+  .workspace-topbar>.brand { grid-column:1; grid-row:1; }
+  .workspace-name { grid-column:2; grid-row:1; margin:0; }
+  .workspace-name b { max-width:100%; }
+  .workspace-topbar>.role-pill { grid-column:3; grid-row:1; justify-self:end; }
+  .workspace-topbar>.review-nav-button {
+    grid-column:2;
+    grid-row:2;
+    width:100%;
+    margin:0;
+    padding:8px 9px;
+    text-align:center;
+    font-size:8px;
+  }
+  .workspace-topbar>.ghost-button {
+    grid-column:3;
+    grid-row:2;
+    justify-self:stretch;
+    padding:8px 9px;
+    text-align:center;
+  }
+  .project-workspace { height:100dvh; min-height:100dvh; }
+  .collaboration-layout { min-height:0; }
+  .workspace-sidebar { width:100%; max-height:38dvh; }
+  .canvas-column { flex:1 1 auto; min-height:0; }
+  .canvas-toolbar { min-height:52px; height:auto; flex-basis:auto; }
+  .flow-wrap { min-height:220px; }
+  .review-topbar {
+    height:auto;
+    min-height:58px;
+    padding:8px 14px;
+    gap:9px;
+  }
+  .review-project-name { flex:1 1 auto; min-width:0; }
+  .review-project-name b { max-width:100%; }
+  .review-topbar>.ghost-button { flex:0 0 auto; }
+}
+@media(max-width:520px) {
+  .dashboard-shell { width:calc(100% - 28px); }
+  .topbar { gap:10px; }
+  .brand { gap:8px; }
+  .brand-mark { width:31px; height:31px; }
+  .auth-panel { padding:18px; }
+  .projects-section { padding-top:18px; }
+  .section-heading { gap:8px; }
+  .create-project-form { width:100%; }
+  .project-grid { grid-template-columns:minmax(0,1fr); }
+  .project-card { min-width:0; }
+  .page-footer { font-size:7px; }
+  .workspace-topbar {
+    grid-template-columns:auto minmax(0,1fr) auto;
+    gap:7px;
+    padding:8px 9px;
+  }
+  .workspace-topbar .brand { gap:6px; font-size:11px; }
+  .workspace-topbar .brand-mark { width:27px; height:27px; }
+  .workspace-name b { max-width:100%; font-size:8px; }
+  .workspace-topbar>.role-pill { padding:5px 6px; font-size:7px; }
+  .workspace-topbar>.review-nav-button { font-size:7px; padding:8px 5px; }
+  .workspace-topbar>.ghost-button { font-size:8px; padding:8px 6px; }
+  .workspace-sidebar { max-height:36dvh; padding:12px 10px; }
+  .canvas-toolbar { gap:6px; }
+  .canvas-toolbar>div:first-child b { max-width:112px; }
+  .presence-area { gap:5px; }
+  .avatar-stack span { width:19px; height:19px; }
+  .connection-pill { padding:4px 6px; font-size:6px; }
+  .canvas-footer { justify-content:flex-start; gap:7px 12px; }
+  .review-topbar { gap:7px; padding:7px 9px; }
+  .review-topbar>.brand { gap:5px; font-size:11px; }
+  .review-topbar>.brand .brand-mark { width:27px; height:27px; }
+  .review-project-name span { font-size:6px; }
+  .review-project-name b { max-width:100%; font-size:8px; }
+  .review-topbar>.ghost-button { padding:7px 6px; font-size:7px; }
+  .review-intro>p { font-size:11px; }
+  .review-safety-note { align-items:flex-start; font-size:7px; line-height:1.6; }
+  .review-stat-grid>div { padding:10px; }
+  .review-stat-grid b { font-size:19px; }
+  .review-result-section { padding:12px; }
+}
+@media(max-width:360px) {
+  .workspace-topbar { grid-template-columns:auto minmax(0,1fr); }
+  .workspace-topbar>.role-pill {
+    grid-column:2;
+    grid-row:1;
+    justify-self:end;
+    margin-right:0;
+  }
+  .workspace-name { grid-column:1/-1; grid-row:2; }
+  .workspace-topbar>.review-nav-button { grid-column:1; grid-row:3; }
+  .workspace-topbar>.ghost-button { grid-column:2; grid-row:3; }
+  .review-topbar>.brand>span:last-child { display:none; }
+  .review-topbar>.brand .brand-mark { margin-right:1px; }
+}
