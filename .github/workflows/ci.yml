@@ -62,6 +62,9 @@ jobs:
       - name: Install web workspace dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Build web app for responsive checks
+        run: npm run build --workspace @erd-craft/web
+
       - name: Install pinned Playwright
         run: npm install --global playwright@1.66.0
 
