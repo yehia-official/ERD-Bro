@@ -28,7 +28,7 @@ Database design often starts in text — table definitions, keys, and relationsh
 - **Legacy browser editor:** a no-account static editor at /editor.html, including visual modeling, validated SQL import/export, local autosave, and snapshot links.
 - **Modern platform:** a Next.js + React + TypeScript workspace with project accounts, server-side OpenAI schema proposals, Supabase-backed access control, and Yjs/Hocuspocus live collaboration.
 
-The old editor remains available while the modern platform is introduced as a separate application.
+The old editor remains available while the modern platform is introduced as a separate application. In the modern collaborative workspace, members can now select tables and relationships to edit names, column definitions, cardinality, and explicit parent-to-child column mappings; changes are synchronized through the shared Yjs document.
 
 ## ✦ From schema to shareable diagram
 
