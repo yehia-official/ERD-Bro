@@ -22,7 +22,9 @@ test("rejects invalid table and column identifiers", () => {
 });
 
 test("rejects empty tables, duplicate columns, and oversized column lists", () => {
-  assert.match(validateTableDraft("users", "").ok ? "" : validateTableDraft("users", "").error, /at least one column/i);
+  const empty = validateTableDraft("users", "");
+  assert.equal(empty.ok, false);
+  if (!empty.ok) assert.match(empty.error, /at least one column/i);
   const duplicate = validateTableDraft("users", "ID · UUID\nid · TEXT");
   assert.equal(duplicate.ok, false);
   const tooMany = Array.from({ length: 81 }, (_, index) => "field_" + index + " · TEXT").join("\n");
