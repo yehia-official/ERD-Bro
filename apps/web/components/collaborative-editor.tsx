@@ -2,8 +2,6 @@
 
 import {
   addEdge,
-  applyEdgeChanges,
-  applyNodeChanges,
   Background,
   Controls,
   MiniMap,
@@ -12,8 +10,10 @@ import {
   type Connection,
   type Edge,
   type EdgeChange,
+  type EdgeChangeset,
   type Node,
   type NodeChange,
+  type NodeChangeset,
   type NodeProps,
   Handle,
   Position
@@ -213,20 +213,26 @@ export function CollaborativeEditor({
     nodeMap.observeDeep(refresh);
     edgeMap.observeDeep(refresh);
 
+    const awareness = provider.awareness;
+    if (!awareness) {
+      provider.destroy();
+      doc.destroy();
+      throw new Error("The collaboration provider did not initialize awareness.");
+    }
     const updatePresence = () => {
       const users: Collaborator[] = [];
-      provider.awareness.getStates().forEach((state, clientId) => {
+      awareness.getStates().forEach((state, clientId) => {
         const user = state.user as { id?: string; name?: string; color?: string } | undefined;
         if (user?.id) users.push({ id: user.id + ":" + clientId, name: user.name || "Collaborator", color: user.color || "#8b5cf6" });
       });
       setCollaborators(users);
     };
-    provider.awareness.setLocalStateField("user", {
+    awareness.setLocalStateField("user", {
       id: userId,
       name: userEmail,
       color: "#8b5cf6"
     });
-    provider.awareness.on("change", updatePresence);
+    awareness.on("change", updatePresence);
     const tokenRefreshTimer = window.setInterval(() => provider.sendToken(), 4 * 60 * 1000);
 
     docRef.current = doc;
@@ -235,7 +241,7 @@ export function CollaborativeEditor({
       nodeMap.unobserveDeep(refresh);
       edgeMap.unobserveDeep(refresh);
       window.clearInterval(tokenRefreshTimer);
-      provider.awareness.off("change", updatePresence);
+      awareness.off("change", updatePresence);
       provider.destroy();
       doc.destroy();
       providerRef.current = null;
@@ -249,14 +255,14 @@ export function CollaborativeEditor({
     persistGraph(doc, nodes, edges);
   }, [nodes, edges, synced, readOnly]);
 
-  const onNodesChange = useCallback((changes: NodeChange[]) => {
+  const onNodesChange = useCallback((changes: NodeChangeset<TableNode>) => {
     if (readOnly) return;
-    setNodes((current) => applyNodeChanges(changes, current) as TableNode[]);
+    setNodes((current) => changes.applyTo(current));
   }, [readOnly]);
 
-  const onEdgesChange = useCallback((changes: EdgeChange[]) => {
+  const onEdgesChange = useCallback((changes: EdgeChangeset<SchemaEdge>) => {
     if (readOnly) return;
-    setEdges((current) => applyEdgeChanges(changes, current) as SchemaEdge[]);
+    setEdges((current) => changes.applyTo(current));
   }, [readOnly]);
 
   const onConnect = useCallback((connectionValue: Connection) => {
@@ -305,6 +311,7 @@ export function CollaborativeEditor({
 
       const proposal = body.proposal as {
         title: string;
+        summary: string;
         tables: Array<{ id: string; name: string; x: number; y: number; fields: Array<{ n: string; t: string; k: string }> }>;
         relationships: Array<{ id: string; from: string; to: string; label: string; type: string; fromFields: string[]; toFields: string[] }>;
         warnings: string[];
