@@ -737,7 +737,7 @@ function applyMigrationStatement(statement: SqlStatement, snapshot: Snapshot, ad
   if (/^(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\b/i.test(sql)) return;
   if (/^CREATE\s+TABLE\b/i.test(sql)) {
     const table = parseCreateTable(sql, snapshot);
-    if (table) addFinding("info", "table_added", "Table created", "A new table " + table.name + " is introduced.", statement.text && statement);
+    if (table) addFinding("info", "table_added", "Table created", "A new table " + table.name + " is introduced.", statement);
     return;
   }
   if (/^CREATE\s+(?:UNIQUE\s+)?INDEX\b/i.test(sql)) {
