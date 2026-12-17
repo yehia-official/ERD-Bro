@@ -64,7 +64,10 @@ function ProductPreview() {
     products: { title: "Separate catalogue from sales", copy: "Product details stay reusable while order items preserve what was purchased." },
     order_items: { title: "Model the many-to-many", copy: "A junction table connects orders and products, with quantity stored on the relationship." }
   };
-  const insight = tableInsights[selectedTable] || tableInsights.orders;
+  const insight = tableInsights[selectedTable] || {
+    title: "Explore the relationships",
+    copy: "Select a table to see how it connects to the rest of this example schema."
+  };
   return (
     <div className="marketing-product-window" aria-label="Illustrative ERD Craft workspace preview">
       <div className="marketing-window-top">
