@@ -8,6 +8,7 @@ import { parseProjectDocumentName } from "./document-name.js";
 type ProjectRole = "owner" | "editor" | "viewer";
 type UserContext = {
   userId: string;
+  email: string | null;
   projectId: string;
   role: ProjectRole;
   accessToken: string;
@@ -52,7 +53,7 @@ async function authorize(token: string, projectId: string): Promise<UserContext>
   const role = membership.role as ProjectRole;
   if (!["owner", "editor", "viewer"].includes(role)) throw new Error("Project role is invalid.");
 
-  return { userId: authData.user.id, projectId, role, accessToken: token, lastVerifiedAt: Date.now() };
+  return { userId: authData.user.id, email: authData.user.email ?? null, projectId, role, accessToken: token, lastVerifiedAt: Date.now() };
 }
 
 async function assertCurrentMembership(context: UserContext, requireWrite: boolean) {
@@ -114,7 +115,28 @@ const server = new Server({
     if (!projectId || !userContext || userContext.projectId !== projectId) {
       throw new Error("Collaboration authorization context is invalid.");
     }
-    await assertCurrentMembership(userContext, true);
+    // Read-only viewers must still be able to request and receive the initial
+    // Yjs sync state. Hocuspocus enforces connection.readOnly for document
+    // mutations; this hook re-checks membership and closes revoked sessions.
+    await assertCurrentMembership(userContext, false);
+  },
+  async beforeHandleAwareness({ context, states }) {
+    const userContext = context as UserContext | undefined;
+    for (const state of states.values()) {
+      if (!userContext) {
+        state.user = null;
+        continue;
+      }
+      const identity = userContext.email || ("Member " + userContext.userId.slice(0, 6));
+      const palette = ["#8b5cf6", "#60a5fa", "#14b8a6", "#f59e0b", "#ec4899"];
+      const colorIndex = [...userContext.userId].reduce((sum, char) => sum + char.charCodeAt(0), 0) % palette.length;
+      state.user = {
+        id: userContext.userId,
+        name: identity,
+        role: userContext.role,
+        color: palette[colorIndex]
+      };
+    }
   },
   async onLoadDocument({ documentName }) {
     const projectId = parseProjectDocumentName(documentName);
