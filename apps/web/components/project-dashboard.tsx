@@ -147,7 +147,7 @@ export function ProjectDashboard() {
       )}
 
       {notice && <p className="notice" role="status">{notice}</p>}
-      <footer className="page-footer"><span>ERD Craft Platform v2</span><span>Local legacy editor remains available at /editor.html</span></footer>
+      <footer className="page-footer"><span>ERD Craft Cloud Workspace</span><a href="https://erd-craft.vercel.app/editor.html">Open the no-account browser editor ↗</a></footer>
     </main>
   );
 }
