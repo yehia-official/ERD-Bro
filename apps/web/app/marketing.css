@@ -435,7 +435,7 @@
     radial-gradient(780px circle at 7% 35%,rgba(49,119,157,.055),transparent 67%);
   transition:background .18s ease-out;
 }
-.marketing-shell > *:not(.marketing-ambient) { position:relative; z-index:1; }
+.marketing-shell > *:not(.marketing-ambient):not(.marketing-scroll-progress) { position:relative; z-index:1; }
 .marketing-scroll-progress {
   position:fixed;
   z-index:60;
