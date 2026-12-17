@@ -51,6 +51,7 @@ export default function ProjectPage({ params }: { params: Promise<{ projectId: s
         <Link className="brand" href="/"><span className="brand-mark">E</span><span>ERD <b>Craft</b></span></Link>
         <div className="workspace-name"><span>PROJECT</span><b>{project.name}</b></div>
         <span className="role-pill">{project.role}</span>
+        <Link className="review-nav-button" href={"/projects/" + project.id + "/review"}>Review schema changes ↗</Link>
         <Link className="ghost-button" href="/">All projects</Link>
       </header>
       <CollaborativeEditor
