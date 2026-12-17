@@ -63,8 +63,9 @@ test("marketing landing is usable across desktop, tablet, and narrow phone viewp
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
       await page.locator(".marketing-hero h1").waitFor();
-      // The route is server-rendered; allow React to hydrate event handlers before interaction checks.
-      await page.waitForTimeout(350);
+      // Wait for the client bundle and its delegated React handlers, not only server HTML.
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(200);
 
       const dimensions = await page.evaluate(() => ({
         viewportWidth: window.innerWidth,
@@ -101,7 +102,25 @@ test("marketing landing is usable across desktop, tablet, and narrow phone viewp
       if (viewport.width <= 760) {
         assert.equal(await toggle.isVisible(), true, viewport.label + " should show the menu button");
         await toggle.click();
-        assert.equal(await mobileMenu.isVisible(), true, viewport.label + " should open the mobile menu");
+        const menuState = await page.evaluate(() => {
+          const nav = document.querySelector(".marketing-nav-links");
+          const button = document.querySelector(".marketing-menu-toggle");
+          const rect = nav.getBoundingClientRect();
+          const style = getComputedStyle(nav);
+          return {
+            className: nav.className,
+            expanded: button.getAttribute("aria-expanded"),
+            display: style.display,
+            visibility: style.visibility,
+            width: rect.width,
+            height: rect.height
+          };
+        });
+        assert.equal(
+          await mobileMenu.isVisible(),
+          true,
+          viewport.label + " should open the mobile menu: " + JSON.stringify(menuState)
+        );
         await page.keyboard.press("Escape");
         assert.equal(await mobileMenu.isVisible(), false, viewport.label + " should close the menu with Escape");
         await toggle.click();
