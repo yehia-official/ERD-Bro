@@ -1,0 +1,5 @@
+{
+  "installCommand": "npm install --include=dev --no-audit --no-fund",
+  "buildCommand": "npm run build --workspace @erd-craft/web",
+  "framework": "nextjs"
+}
