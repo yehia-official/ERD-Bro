@@ -6,11 +6,15 @@
 
 **ERD Craft combines a modern TypeScript application with a preserved lightweight browser editor: a validated schema engine, secure AI-assisted modeling, and multi-user collaboration.**
 
-[![Open live editor](https://img.shields.io/badge/Live%20Editor-Open%20ERD%20Craft-7DD87D?style=for-the-badge)](https://erd-craft.vercel.app/editor.html)
-[![HTML](https://img.shields.io/badge/HTML5-Static%20app-E34F26?logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
-[![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?logo=javascript&logoColor=111111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+[![Open ERD Craft](https://img.shields.io/badge/Product-Open%20ERD%20Craft-7DD87D?style=for-the-badge)](https://erd-craft.vercel.app/)
+[![Next.js](https://img.shields.io/badge/Next.js-Modern%20workspace-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111111)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict%20application-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Supabase](https://img.shields.io/badge/Supabase-Auth%20%26%20data-3FCF8E?logo=supabase&logoColor=white)](https://supabase.com/)
+[![Yjs](https://img.shields.io/badge/Yjs-Collaboration-FCC624)](https://docs.yjs.dev/)
+[![Hocuspocus](https://img.shields.io/badge/Hocuspocus-Realtime%20sync-6B55D8)](https://tiptap.dev/docs/hocuspocus/introduction)
 
-[Open the editor](https://erd-craft.vercel.app/editor.html) · [Guided demo](#-guided-demo-e-commerce-schema) · [Features](#-design-without-fighting-the-canvas) · [Use cases](docs/use-cases.md) · [Run locally](#-run-locally)
+[Open the product](https://erd-craft.vercel.app/) · [Legacy browser editor](https://erd-craft.vercel.app/editor.html) · [Guided demo](#-guided-demo-e-commerce-schema) · [Features](#-design-without-fighting-the-canvas) · [Use cases](docs/use-cases.md) · [Run locally](#-run-locally)
 
 </div>
 
